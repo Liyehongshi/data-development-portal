@@ -5,6 +5,7 @@ x-metadata-env: &metadata-env
   DB_USER: openmetadata_user
   DB_USER_PASSWORD: openmetadata_password
   DB_HOST: metadata-db
+  DB_PORT: '5432'
   OM_DATABASE: openmetadata_db
   ELASTICSEARCH_HOST: search
   SEARCH_TYPE: elasticsearch
@@ -40,11 +41,14 @@ services:
       test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/12345"']
       interval: 10s
       timeout: 5s
-      retries: 25
+      retries: 36
+      start_period: 120s
 
   scheduler-proxy:
     image: nginx:stable-alpine
-    depends_on: [scheduler]
+    depends_on:
+      scheduler:
+        condition: service_healthy
     ports: ['127.0.0.1:11246:8080']
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173
@@ -57,7 +61,14 @@ services:
   seatunnel:
     image: ${DEV_SEATUNNEL_IMAGE:-data-development-portal/seatunnel-dev:3.1.0}
     command: [bash, bin/seatunnel-cluster.sh]
-    ports: ['127.0.0.1:15801:5801']
+    environment:
+      JAVA_TOOL_OPTIONS: '-Xms128m -Xmx768m'
+    ports: ['127.0.0.1:15801:8080']
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, http://localhost:8080/overview]
+      interval: 10s
+      timeout: 5s
+      retries: 25
 
   doris-fe:
     image: ${DEV_DORIS_FE_IMAGE:-apache/doris:fe-3.0.8}
@@ -70,6 +81,11 @@ services:
         ipv4_address: 172.30.96.11
     volumes:
       - doris-fe:/opt/apache-doris/fe/doris-meta
+    healthcheck:
+      test: [CMD, mysql, --host=127.0.0.1, --port=9030, --user=root, --execute=SELECT 1]
+      interval: 10s
+      timeout: 5s
+      retries: 30
 
   doris-be:
     image: ${DEV_DORIS_BE_IMAGE:-apache/doris:be-3.0.8}
@@ -82,7 +98,14 @@ services:
         ipv4_address: 172.30.96.12
     volumes:
       - doris-be:/opt/apache-doris/be/storage
-    depends_on: [doris-fe]
+    depends_on:
+      doris-fe:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/9050"']
+      interval: 10s
+      timeout: 5s
+      retries: 25
 
   metadata-db:
     image: docker.getcollate.io/openmetadata/postgresql:2.1.1
@@ -153,7 +176,9 @@ services:
 
   metadata-proxy:
     image: nginx:stable-alpine
-    depends_on: [metadata]
+    depends_on:
+      metadata:
+        condition: service_healthy
     ports: ['127.0.0.1:18586:8080']
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173
@@ -186,6 +211,12 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+    healthcheck:
+      test: [CMD, /app/docker/docker-healthcheck.sh]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
     volumes:
       - superset:/app/superset_home
       - ./images/superset-base.py:/portal/superset-base.py:ro
@@ -193,7 +224,9 @@ services:
 
   superset-proxy:
     image: nginx:stable-alpine
-    depends_on: [superset]
+    depends_on:
+      superset:
+        condition: service_healthy
     ports: ['127.0.0.1:18089:8080']
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173

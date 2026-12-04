@@ -33,7 +33,10 @@ export async function getPortalOidc(): Promise<PortalOidc> {
 
 export async function exchangePortalSession(): Promise<string> {
   const result: Result<{ access_token: string }> = await request({
-    url: '/auth/portal-oidc/exchange', method: 'post', headers: { isToken: false, repeatSubmit: false }
+    url: '/auth/portal-oidc/exchange',
+    method: 'post',
+    timeout: 30_000,
+    headers: { isToken: false, repeatSubmit: false }
   })
   return result.data.access_token
 }

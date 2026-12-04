@@ -13,7 +13,7 @@ node dev/local.mjs ps
 node dev/local.mjs down
 ```
 
-运行 `down` 会停止本地开发服务并保留数据卷。启动器使用独立的 `data-development-portal-dev` Compose 项目。MySQL、Nacos、Keycloak 和组件的开发数据由这个项目初始化，环境从空库开始。DolphinScheduler 单机模式的默认 H2 元数据库在内存中，服务重启后会清空。OpenMetadata 默认启动资产工作台，采集调度服务需要单独配置。
+运行 `down` 会停止本地开发服务并保留数据卷。启动器使用独立的 `data-development-portal-dev` Compose 项目。MySQL、Nacos、Keycloak 和组件的开发数据由这个项目初始化，环境从空库开始。旧教务项目、任务、数据和看板由原环境单独管理。DolphinScheduler 单机模式的默认 H2 元数据库在内存中，服务重启后会清空。OpenMetadata 默认启动资产工作台，采集调度服务需要单独配置。
 
 ## 访问服务
 
@@ -24,7 +24,7 @@ node dev/local.mjs down
 | DolphinScheduler | `http://127.0.0.1:11246/dolphinscheduler/ui/` |
 | OpenMetadata | `http://127.0.0.1:18586` |
 | Superset | `http://127.0.0.1:18089` |
-| SeaTunnel 引擎 REST | `http://127.0.0.1:15801` |
+| SeaTunnel 工作台及 REST | `http://127.0.0.1:15801` |
 | Doris FE | `127.0.0.1:19030` 使用 MySQL 协议，`http://127.0.0.1:18030` 使用 HTTP |
 
 在门户使用 Keycloak 登录。本地账号为 `admin`，首次启动生成的密码保存在 `dev/.state/runtime.env` 的 `DEV_INITIAL_PASSWORD`，该目录由 Git 忽略。工作台的运行记录可通过 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE` 和 `DEV_SCHEDULER_TOKEN`，使用本地 DolphinScheduler 新建的项目和访问令牌。

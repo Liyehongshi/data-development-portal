@@ -15,9 +15,9 @@ const labels: Record<string, string> = {
   SUBMITTED_SUCCESS: '已提交', SERIAL_WAIT: '等待运行'
 }
 const workspaceLinks = [
-  { label: '教务工作流', path: '/workflow/school', target: 'scheduler-school', icon: Connection },
+  { label: '项目管理', path: '/workflow/projects', target: 'scheduler-projects', icon: Connection },
   { label: '资产搜索', path: '/assets/search', target: 'metadata-search', icon: DataAnalysis },
-  { label: '成绩看板', path: '/reports/scores', target: 'report-scores', icon: DataAnalysis }
+  { label: 'Superset 工作台', path: '/reports/workspace', target: 'report-workspace', icon: DataAnalysis }
 ]
 const links = computed(() => workspaceLinks.filter(item =>
   user.permissions.includes('*:*:*') || user.permissions.includes('portal:entry:' + item.target)
