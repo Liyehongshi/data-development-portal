@@ -1,0 +1,91 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+
+const dev = fileURLToPath(new URL('./', import.meta.url))
+const stateDir = join(dev, '.state')
+const envFile = join(stateDir, 'runtime.env')
+const realmFile = join(stateDir, 'realm.json')
+const overrides = join(dev, '.env.local')
+const portalOrigin = 'http://127.0.0.1:15173'
+const action = process.argv[2] ?? 'up'
+const useComponents = action !== 'up-core'
+
+function prepare() {
+  mkdirSync(stateDir, { recursive: true })
+  if (!existsSync(envFile)) {
+    const secret = () => randomBytes(24).toString('hex')
+    const local = {
+      DEV_MYSQL_PASSWORD: secret(), DEV_NACOS_TOKEN: randomBytes(48).toString('base64'),
+      DEV_NACOS_IDENTITY: secret(), DEV_PORTAL_OIDC_SECRET: secret(),
+      DEV_SCHEDULER_OIDC_SECRET: secret(), DEV_METADATA_OIDC_SECRET: secret(),
+      DEV_SUPERSET_OIDC_SECRET: secret(), DEV_INITIAL_PASSWORD: secret(),
+      DEV_IDENTITY_SUBJECT: randomUUID(), DEV_SUPERSET_SECRET: secret(),
+    }
+    writeFileSync(envFile, Object.entries(local).map(([key, value]) => `${key}=${value}`).join('\n') + '\n', { flag: 'wx' })
+  }
+  if (!existsSync(realmFile)) {
+    const local = Object.fromEntries(readFileSync(envFile, 'utf8').trim().split(/\r?\n/).map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+    const client = (clientId, secret, redirectUri) => ({
+      clientId, secret, enabled: true, protocol: 'openid-connect', publicClient: false,
+      standardFlowEnabled: true, directAccessGrantsEnabled: false, redirectUris: [redirectUri],
+    })
+    const portal = client('ruoyi-portal', local.DEV_PORTAL_OIDC_SECRET, `${portalOrigin}/prod-api/auth/login/oauth2/code/portal`)
+    portal.attributes = { 'post.logout.redirect.uris': `${portalOrigin}/login` }
+    const superset = client('superset-workspace', local.DEV_SUPERSET_OIDC_SECRET, 'http://127.0.0.1:18089/oauth-authorized/keycloak')
+    superset.attributes = { 'pkce.code.challenge.method': 'S256' }
+    superset.protocolMappers = [{ name: 'workbench-groups', protocol: 'openid-connect', protocolMapper: 'oidc-group-membership-mapper', config: {
+      'claim.name': 'groups', 'full.path': 'false', 'userinfo.token.claim': 'true', 'id.token.claim': 'true',
+    } }]
+    const realm = {
+      realm: 'portal-dev', enabled: true, sslRequired: 'none', registrationAllowed: false,
+      groups: [{ name: 'portal-superset-admins' }],
+      clients: [portal, superset,
+        client('dolphinscheduler', local.DEV_SCHEDULER_OIDC_SECRET, 'http://127.0.0.1:11246/dolphinscheduler/login/oauth2/code/portal'),
+        client('openmetadata', local.DEV_METADATA_OIDC_SECRET, 'http://127.0.0.1:18586/callback'),
+      ],
+      users: [{ id: local.DEV_IDENTITY_SUBJECT, username: 'admin', enabled: true, firstName: 'Portal', lastName: 'Admin',
+        email: 'portal-admin@example.test', emailVerified: true, groups: ['/portal-superset-admins'],
+        credentials: [{ type: 'password', value: local.DEV_INITIAL_PASSWORD, temporary: false }],
+      }],
+    }
+    writeFileSync(realmFile, JSON.stringify(realm, null, 2) + '\n', { flag: 'wx' })
+  }
+}
+
+if (!['up', 'up-core', 'ps', 'down', 'check'].includes(action)) {
+  throw new Error('Use up, up-core, ps, down or check')
+}
+
+prepare()
+const compose = ['compose', '--env-file', envFile]
+if (existsSync(overrides)) compose.push('--env-file', overrides)
+compose.push('-f', join(dev, 'compose.yml'))
+if (useComponents) compose.push('-f', join(dev, 'compose.components.yml'))
+
+if (action === 'up' || action === 'up-core') {
+  if (useComponents) {
+    const defaultSeatunnelImage = 'data-development-portal/seatunnel-dev:3.1.0'
+    const image = spawnSync('docker', [...compose, 'config', '--images', 'seatunnel'], { encoding: 'utf8' })
+    if (image.error) throw image.error
+    if (image.status !== 0) throw new Error(image.stderr)
+    if (image.stdout.trim() === defaultSeatunnelImage) {
+      const path = join(dev, 'images')
+      const build = spawnSync('docker', ['build', '--file', join(path, 'seatunnel.Dockerfile'), '--tag', defaultSeatunnelImage, path], { stdio: 'inherit' })
+      if (build.error) throw build.error
+      if (build.status !== 0) process.exit(build.status ?? 1)
+    }
+  }
+  console.log(`Portal: ${portalOrigin}`)
+  console.log(`Local account: admin. Its password is DEV_INITIAL_PASSWORD in ${envFile}`)
+  compose.push('up', '--build', '-d', '--wait', '--wait-timeout', '900')
+} else if (action === 'check') {
+  compose.push('config', '--quiet')
+} else {
+  compose.push(action)
+}
+const result = spawnSync('docker', compose, { stdio: 'inherit' })
+if (result.error) throw result.error
+process.exitCode = result.status ?? 1

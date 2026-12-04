@@ -1,0 +1,32 @@
+{
+  "seatunnel": {
+    "repository": "https://github.com/apache/seatunnel.git",
+    "tag": "3.1.0",
+    "commit": "2d3983aad94a2df4505fffa48e54909abcc49a1a"
+  },
+  "dolphinscheduler": {
+    "repository": "https://github.com/apache/dolphinscheduler.git",
+    "tag": "3.4.3",
+    "commit": "a190201acffa03d199d4ca216288734a6513de3d"
+  },
+  "openmetadata": {
+    "repository": "https://github.com/open-metadata/OpenMetadata.git",
+    "tag": "2.1.1-release",
+    "commit": "69b4f4211cb35ae92d48a50c3f1d3da073520db7"
+  },
+  "superset": {
+    "repository": "https://github.com/apache/superset.git",
+    "tag": "6.1.0",
+    "commit": "c83fb2bb1dcfac41ac51bcebd82471f4a7180d18"
+  },
+  "doris": {
+    "repository": "https://github.com/apache/doris.git",
+    "tag": "3.0.8-rc01",
+    "commit": "09b0cc49a60ffdd444df3e40e5f3dc180299b561",
+    "vendoredDependencies": {
+      "repository": "https://github.com/apache/doris-thirdparty.git",
+      "be/src/apache-orc": "8c0b7f877684c4d2b5745ab271aab900f85c5cee",
+      "be/src/clucene": "6046125ce7f9bb8631427ff8ee1ce93e07edb421"
+    }
+  }
+}
