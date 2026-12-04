@@ -25,6 +25,7 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: RuoYi-Cloud
@@ -36,4 +37,4 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: RuoYi-Cloud/**/pom.xml
-      - run: mvn -B -ntp -DskipTests package
+      - run: mvn -B -ntp -s ../.github/maven-settings.xml -DskipTests package
