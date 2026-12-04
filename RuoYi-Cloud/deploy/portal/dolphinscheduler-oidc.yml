@@ -1,0 +1,20 @@
+# Load as an additional application config for the DolphinScheduler API service.
+api:
+  base-url: ${PORTAL_DS_BROWSER_ORIGIN}/dolphinscheduler
+  ui-url: ${PORTAL_DS_BROWSER_ORIGIN}/dolphinscheduler/ui
+
+security:
+  authentication:
+    type: OIDC
+    oidc:
+      enable: true
+      providers:
+        portal:
+          display-name: 统一身份登录
+          issuer-uri: ${PORTAL_OIDC_ISSUER}
+          client-id: ${PORTAL_DS_OIDC_CLIENT_ID}
+          client-secret: ${PORTAL_DS_OIDC_CLIENT_SECRET}
+          scope: openid,profile,email
+          user-name-attribute: preferred_username
+      user:
+        auto-create: false

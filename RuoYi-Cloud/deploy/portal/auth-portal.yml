@@ -1,0 +1,21 @@
+# Map the immutable subject from the configured issuer to a pre-provisioned RuoYi account.
+portal-oidc:
+  enabled: ${PORTAL_OIDC_ENABLED:false}
+  require-sso: ${PORTAL_OIDC_REQUIRED:false}
+  issuer: ${PORTAL_OIDC_ISSUER:}
+  client-id: ${PORTAL_OIDC_CLIENT_ID:}
+  client-secret: ${PORTAL_OIDC_CLIENT_SECRET:}
+  redirect-uri: ${PORTAL_OIDC_REDIRECT_URI:}
+  portal-origin: ${PORTAL_ORIGIN:}
+  end-session-url: ${PORTAL_OIDC_END_SESSION_URL:}
+  users: {}
+
+server:
+  servlet:
+    session:
+      timeout: 5m
+      cookie:
+        name: RUOYI_OIDC_STATE
+        http-only: true
+        same-site: lax
+        secure: ${PORTAL_OIDC_SECURE_COOKIE:true}

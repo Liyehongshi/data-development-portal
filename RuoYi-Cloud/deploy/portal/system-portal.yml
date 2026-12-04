@@ -1,0 +1,52 @@
+data-portal:
+  workspaces:
+    scheduler:
+      origin: ${PORTAL_SCHEDULER_ORIGIN:}
+      login-path: ${PORTAL_SCHEDULER_LOGIN_PATH:}
+    metadata:
+      origin: ${PORTAL_METADATA_ORIGIN:}
+      login-path: ${PORTAL_METADATA_LOGIN_PATH:}
+    superset:
+      origin: ${PORTAL_SUPERSET_ORIGIN:}
+      login-path: ${PORTAL_SUPERSET_LOGIN_PATH:}
+    seatunnel:
+      origin: ${PORTAL_SEATUNNEL_ORIGIN:}
+  targets:
+    scheduler-projects:
+      workspace: scheduler
+      path: /dolphinscheduler/ui/projects/list
+    scheduler-school:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/workflow-definition"
+    scheduler-runs:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/workflow/instances"
+    metadata-home:
+      workspace: metadata
+      path: /
+    metadata-search:
+      workspace: metadata
+      path: /explore
+    metadata-lineage:
+      workspace: metadata
+      path: ${PORTAL_METADATA_LINEAGE_PATH:}
+    metadata-scores:
+      workspace: metadata
+      path: ${PORTAL_METADATA_SCORES_PATH:}
+    report-scores:
+      workspace: superset
+      dashboard-id: ${PORTAL_SUPERSET_SCORES_DASHBOARD_ID:}
+    report-workspace:
+      workspace: superset
+      path: /superset/welcome/
+    seatunnel-home:
+      workspace: seatunnel
+      path: /
+  scheduler:
+    api-url: ${PORTAL_SCHEDULER_API_URL:}
+    project-code: ${PORTAL_SCHEDULER_PROJECT_CODE:}
+    token: ${PORTAL_SCHEDULER_TOKEN:}
+  superset:
+    api-url: ${PORTAL_SUPERSET_API_URL:}
+    username: ${PORTAL_SUPERSET_SERVICE_USERNAME:}
+    password: ${PORTAL_SUPERSET_SERVICE_PASSWORD:}
