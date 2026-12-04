@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Portal Core" type="MavenRunConfiguration" factoryName="Maven">
+    <MavenSettings>
+      <option name="myGeneralSettings" />
+      <option name="myRunnerSettings" />
+      <option name="myRunnerParameters">
+        <MavenRunnerParameters>
+          <option name="pomFileName" value="pom.xml" />
+          <option name="goals"><list><option value="exec:exec" /><option value="-Ddev.action=up-core" /></list></option>
+          <option name="workingDirPath" value="$PROJECT_DIR$/dev" />
+        </MavenRunnerParameters>
+      </option>
+    </MavenSettings>
+    <method v="2" />
+  </configuration>
+</component>

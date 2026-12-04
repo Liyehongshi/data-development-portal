@@ -1,0 +1,212 @@
+x-metadata-env: &metadata-env
+  OPENMETADATA_HEAP_OPTS: '-Xms256m -Xmx1g'
+  DB_DRIVER_CLASS: org.postgresql.Driver
+  DB_SCHEME: postgresql
+  DB_USER: openmetadata_user
+  DB_USER_PASSWORD: openmetadata_password
+  DB_HOST: metadata-db
+  OM_DATABASE: openmetadata_db
+  ELASTICSEARCH_HOST: search
+  SEARCH_TYPE: elasticsearch
+  PIPELINE_SERVICE_CLIENT_ENABLED: 'false'
+
+services:
+  system:
+    environment:
+      PORTAL_SCHEDULER_ORIGIN: http://127.0.0.1:11246
+      PORTAL_SCHEDULER_LOGIN_PATH: /portal/connect
+      PORTAL_SCHEDULER_API_URL: http://scheduler:12345/dolphinscheduler
+      PORTAL_METADATA_ORIGIN: http://127.0.0.1:18586
+      PORTAL_METADATA_LOGIN_PATH: /portal/connect
+      PORTAL_SUPERSET_ORIGIN: http://127.0.0.1:18089
+      PORTAL_SUPERSET_LOGIN_PATH: /portal/connect
+
+  scheduler:
+    image: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
+    environment:
+      JAVA_OPTS: '-Xms128m -Xmx1g'
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/portal/dolphinscheduler-oidc.yml
+      PORTAL_DS_BROWSER_ORIGIN: http://127.0.0.1:11246
+      PORTAL_OIDC_ISSUER: http://portal-dev-idp.localhost:19081/realms/portal-dev
+      PORTAL_DS_OIDC_CLIENT_ID: dolphinscheduler
+      PORTAL_DS_OIDC_CLIENT_SECRET: ${DEV_SCHEDULER_OIDC_SECRET:?}
+    volumes:
+      - scheduler-local:/tmp/dolphinscheduler
+      - ../RuoYi-Cloud/deploy/portal/dolphinscheduler-oidc.yml:/portal/dolphinscheduler-oidc.yml:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/12345"']
+      interval: 10s
+      timeout: 5s
+      retries: 25
+
+  scheduler-proxy:
+    image: nginx:stable-alpine
+    depends_on: [scheduler]
+    ports: ['127.0.0.1:11246:8080']
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_DS_UPSTREAM: http://scheduler:12345
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/dolphinscheduler-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../RuoYi-Cloud/deploy/portal/component-start.js:/usr/share/nginx/html/component-start.js:ro
+      - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
+
+  seatunnel:
+    image: ${DEV_SEATUNNEL_IMAGE:-data-development-portal/seatunnel-dev:3.1.0}
+    command: [bash, bin/seatunnel-cluster.sh]
+    ports: ['127.0.0.1:15801:5801']
+
+  doris-fe:
+    image: ${DEV_DORIS_FE_IMAGE:-apache/doris:fe-3.0.8}
+    environment:
+      FE_SERVERS: fe1:172.30.96.11:9010
+      FE_ID: '1'
+    ports: ['127.0.0.1:19030:9030', '127.0.0.1:18030:8030']
+    networks:
+      default:
+        ipv4_address: 172.30.96.11
+    volumes:
+      - doris-fe:/opt/apache-doris/fe/doris-meta
+
+  doris-be:
+    image: ${DEV_DORIS_BE_IMAGE:-apache/doris:be-3.0.8}
+    environment:
+      FE_SERVERS: fe1:172.30.96.11:9010
+      BE_ADDR: 172.30.96.12:9050
+      SKIP_CHECK_ULIMIT: 'true'
+    networks:
+      default:
+        ipv4_address: 172.30.96.12
+    volumes:
+      - doris-be:/opt/apache-doris/be/storage
+    depends_on: [doris-fe]
+
+  metadata-db:
+    image: docker.getcollate.io/openmetadata/postgresql:2.1.1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DEV_MYSQL_PASSWORD:?}
+    volumes:
+      - metadata-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "psql -U postgres -tAc 'select 1' -d openmetadata_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 25
+
+  search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: '-Xms512m -Xmx512m'
+      xpack.security.enabled: 'false'
+    volumes:
+      - search:/usr/share/elasticsearch/data
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  metadata-migrate:
+    image: ${DEV_OPENMETADATA_IMAGE:-docker.getcollate.io/openmetadata/server:2.1.1}
+    command: [./bootstrap/openmetadata-ops.sh, migrate]
+    environment: *metadata-env
+    depends_on:
+      metadata-db:
+        condition: service_healthy
+      search:
+        condition: service_healthy
+
+  metadata:
+    image: ${DEV_OPENMETADATA_IMAGE:-docker.getcollate.io/openmetadata/server:2.1.1}
+    environment:
+      <<: *metadata-env
+      AUTHENTICATION_PROVIDER: custom-oidc
+      CUSTOM_OIDC_AUTHENTICATION_PROVIDER_NAME: Keycloak
+      AUTHENTICATION_AUTHORITY: http://portal-dev-idp.localhost:19081/realms/portal-dev
+      AUTHENTICATION_CLIENT_ID: openmetadata
+      AUTHENTICATION_CLIENT_TYPE: confidential
+      AUTHENTICATION_CALLBACK_URL: http://127.0.0.1:18586/callback
+      AUTHENTICATION_JWT_PRINCIPAL_CLAIMS: '[preferred_username,email,sub]'
+      AUTHENTICATION_PUBLIC_KEYS: '[http://portal-dev-idp.localhost:19081/realms/portal-dev/protocol/openid-connect/certs,http://metadata:8585/api/v1/system/config/jwks]'
+      OIDC_CLIENT_ID: openmetadata
+      OIDC_CLIENT_SECRET: ${DEV_METADATA_OIDC_SECRET:?}
+      OIDC_TYPE: Keycloak
+      OIDC_DISCOVERY_URI: http://portal-dev-idp.localhost:19081/realms/portal-dev/.well-known/openid-configuration
+      OIDC_CALLBACK: http://127.0.0.1:18586/callback
+      OIDC_SERVER_URL: http://127.0.0.1:18586
+      AUTHORIZER_ADMIN_PRINCIPALS: '[admin]'
+    depends_on:
+      metadata-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://localhost:8586/healthcheck]
+      interval: 15s
+      timeout: 5s
+      retries: 25
+
+  metadata-proxy:
+    image: nginx:stable-alpine
+    depends_on: [metadata]
+    ports: ['127.0.0.1:18586:8080']
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_OM_UPSTREAM: http://metadata:8585
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/openmetadata-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../RuoYi-Cloud/deploy/portal/component-start.js:/usr/share/nginx/html/component-start.js:ro
+      - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
+
+  superset:
+    image: data-development-portal/superset-dev:local
+    build:
+      context: images
+      dockerfile: superset.Dockerfile
+      args:
+        BASE_IMAGE: ${DEV_SUPERSET_BASE_IMAGE:-apache/superset:6.1.0}
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      SUPERSET_CONFIG_PATH: /portal/superset_portal_config.py
+      PORTAL_SUPERSET_BASE_CONFIG: /portal/superset-base.py
+      DEV_SUPERSET_SECRET: ${DEV_SUPERSET_SECRET:?}
+      PORTAL_SUPERSET_GUEST_SECRET: ${DEV_SUPERSET_SECRET:?}
+      AUTHLIB_INSECURE_TRANSPORT: '1'
+      PORTAL_SUPERSET_OIDC_ISSUER: http://portal-dev-idp.localhost:19081/realms/portal-dev
+      PORTAL_SUPERSET_OIDC_CLIENT_ID: superset-workspace
+      PORTAL_SUPERSET_OIDC_CLIENT_SECRET: ${DEV_SUPERSET_OIDC_SECRET:?}
+      PORTAL_SUPERSET_PUBLIC_URL: http://127.0.0.1:18089
+      PORTAL_SUPERSET_OIDC_ROLES: '{"portal-superset-admins":["Admin"]}'
+    command: [/bin/sh, -ec, 'superset db upgrade && superset init && exec /app/docker/entrypoints/run-server.sh']
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    volumes:
+      - superset:/app/superset_home
+      - ./images/superset-base.py:/portal/superset-base.py:ro
+      - ../RuoYi-Cloud/deploy/portal/superset_portal_config.py:/portal/superset_portal_config.py:ro
+
+  superset-proxy:
+    image: nginx:stable-alpine
+    depends_on: [superset]
+    ports: ['127.0.0.1:18089:8080']
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_SUPERSET_UPSTREAM: http://superset:8088
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/superset-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../RuoYi-Cloud/deploy/portal/component-start.js:/usr/share/nginx/html/component-start.js:ro
+      - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
+
+volumes:
+  scheduler-local:
+  doris-fe:
+  doris-be:
+  metadata-db:
+  search:
+  superset:

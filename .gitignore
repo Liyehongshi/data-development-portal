@@ -1,6 +1,10 @@
 /.ruoyi-runtime/
 /.codegraph/
 /.idea/
+/dev/.state/
+/dev/.env.local
+/components/doris/docker/runtime/fe/resource/*/apache-doris-*-bin-*/
+/components/doris/docker/runtime/be/resource/*/apache-doris-*-bin-*/
 **/local-instances/
 **/private/
 **/node_modules/

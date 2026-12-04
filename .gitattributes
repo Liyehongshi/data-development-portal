@@ -1,0 +1,2 @@
+components/**/mvnw text eol=lf
+components/**/*.sh text eol=lf

@@ -1,0 +1,178 @@
+name: data-development-portal-dev
+
+x-ruoyi-env: &ruoyi-env
+  SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR: nacos:8848
+  SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+  SPRING_DATA_REDIS_HOST: redis
+
+x-ruoyi: &ruoyi
+  image: data-development-portal/ruoyi-dev:local
+  pull_policy: never
+  depends_on:
+    nacos:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: [--lower-case-table-names=1, --character-set-server=utf8mb4]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DEV_MYSQL_PASSWORD:?Run the development launcher first}
+      MYSQL_ROOT_HOST: '%'
+      MYSQL_DATABASE: ry-cloud
+    volumes:
+      - mysql:/var/lib/mysql
+      - ../RuoYi-Cloud/sql/ry_20261117.sql:/docker-entrypoint-initdb.d/01-system.sql:ro
+      - ../RuoYi-Cloud/sql/quartz.sql:/docker-entrypoint-initdb.d/02-quartz.sql:ro
+      - ../RuoYi-Cloud/sql/ry_config_20260918.sql:/docker-entrypoint-initdb.d/03-nacos.sql:ro
+      - ../RuoYi-Cloud/sql/data-portal-menu.sql:/docker-entrypoint-initdb.d/04-portal.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'mysql -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" -e "SELECT 1 FROM \`ry-config\`.config_info LIMIT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    image: redis:7.4.2-alpine
+
+  nacos:
+    image: nacos/nacos-server:v3.0.2
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_DB_NAME: ry-config
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: ${DEV_MYSQL_PASSWORD:?}
+      NACOS_AUTH_ENABLE: 'false'
+      NACOS_AUTH_CONSOLE_ENABLE: 'false'
+      NACOS_AUTH_ADMIN_ENABLE: 'false'
+      NACOS_AUTH_TOKEN: ${DEV_NACOS_TOKEN:?}
+      NACOS_AUTH_IDENTITY_KEY: portal-dev
+      NACOS_AUTH_IDENTITY_VALUE: ${DEV_NACOS_IDENTITY:?}
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS localhost:8848/nacos/v3/admin/core/state >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: [start-dev, --import-realm, --http-port=19081, --hostname=http://portal-dev-idp.localhost:19081]
+    environment:
+      JAVA_OPTS_KC_HEAP: '-Xms128m -Xmx768m'
+    ports: ['127.0.0.1:19081:19081']
+    volumes:
+      - keycloak:/opt/keycloak/data
+      - ./.state/realm.json:/opt/keycloak/data/import/realm.json:ro
+    networks:
+      default:
+        aliases: [portal-dev-idp.localhost]
+    healthcheck:
+      test: [CMD-SHELL, "bash -c 'exec 3<>/dev/tcp/127.0.0.1/19081'" ]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  gateway:
+    <<: *ruoyi
+    build:
+      context: ..
+      dockerfile: dev/images/ruoyi.Dockerfile
+    command: [gateway.jar]
+    environment:
+      <<: *ruoyi-env
+      SPRING_CLOUD_SENTINEL_DATASOURCE_DS1_NACOS_SERVER_ADDR: nacos:8848
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/8080"']
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  auth:
+    <<: *ruoyi
+    command: [auth.jar, --spring.config.additional-location=file:/portal/auth-portal.yml]
+    depends_on:
+      nacos:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+    environment:
+      <<: *ruoyi-env
+      PORTAL_OIDC_ENABLED: 'true'
+      PORTAL_OIDC_REQUIRED: 'true'
+      PORTAL_OIDC_ISSUER: http://portal-dev-idp.localhost:19081/realms/portal-dev
+      PORTAL_OIDC_CLIENT_ID: ruoyi-portal
+      PORTAL_OIDC_CLIENT_SECRET: ${DEV_PORTAL_OIDC_SECRET:?}
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_OIDC_REDIRECT_URI: http://127.0.0.1:15173/prod-api/auth/login/oauth2/code/portal
+      PORTAL_OIDC_END_SESSION_URL: http://portal-dev-idp.localhost:19081/realms/portal-dev/protocol/openid-connect/logout?client_id=ruoyi-portal&post_logout_redirect_uri=http%3A%2F%2F127.0.0.1%3A15173%2Flogin
+      PORTAL_OIDC_SECURE_COOKIE: 'false'
+      SPRING_APPLICATION_JSON: '{"portal-oidc":{"users":{"${DEV_IDENTITY_SUBJECT:?}":"admin"}}}'
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/auth-portal.yml:/portal/auth-portal.yml:ro
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/9200"']
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  system:
+    <<: *ruoyi
+    command: [system.jar, --spring.config.additional-location=file:/portal/system-portal.yml]
+    environment:
+      <<: *ruoyi-env
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_URL: jdbc:mysql://mysql:3306/ry-cloud?allowPublicKeyRetrieval=true&sslMode=DISABLED&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_USERNAME: root
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_PASSWORD: ${DEV_MYSQL_PASSWORD:?}
+      PORTAL_SCHEDULER_ORIGIN: ${DEV_SCHEDULER_ORIGIN:-}
+      PORTAL_SCHEDULER_LOGIN_PATH: ${DEV_SCHEDULER_LOGIN_PATH:-}
+      PORTAL_SCHEDULER_API_URL: ${DEV_SCHEDULER_API_URL:-}
+      PORTAL_SCHEDULER_PROJECT_CODE: ${DEV_SCHEDULER_PROJECT_CODE:-}
+      PORTAL_SCHEDULER_TOKEN: ${DEV_SCHEDULER_TOKEN:-}
+      PORTAL_METADATA_ORIGIN: ${DEV_METADATA_ORIGIN:-}
+      PORTAL_METADATA_LOGIN_PATH: ${DEV_METADATA_LOGIN_PATH:-}
+      PORTAL_SUPERSET_ORIGIN: ${DEV_SUPERSET_ORIGIN:-}
+      PORTAL_SUPERSET_LOGIN_PATH: ${DEV_SUPERSET_LOGIN_PATH:-}
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/system-portal.yml:/portal/system-portal.yml:ro
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/9201"']
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  portal:
+    image: data-development-portal/frontend-dev:local
+    build:
+      context: ..
+      dockerfile: dev/images/frontend.Dockerfile
+    ports: ['127.0.0.1:15173:80']
+    depends_on:
+      gateway:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      system:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.96.0/24
+
+volumes:
+  mysql:
+  keycloak:
