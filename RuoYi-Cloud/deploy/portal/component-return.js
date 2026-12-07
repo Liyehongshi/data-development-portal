@@ -1,14 +1,15 @@
 (() => {
-  const { portalOrigin, portalEntry, complete, failed, requireSession } = document.currentScript?.dataset || {}
+  const { portalOrigin, portalEntry, complete, failed, requireSession, trackProject } = document.currentScript?.dataset || {}
   if (!portalOrigin) return
   const pendingKey = 'data-portal-native-login'
   const callback = new URL(location.href)
   const loginPage = url => /\/(login|signin|signup)\/?$/.test(url.pathname) ||
     /^#\/(login|signin|signup)(?:[/?]|$)/.test(url.hash)
 
-  function watchLogin(onLogin) {
+  function watchLogin(onLogin, onChange) {
     const observer = new MutationObserver(check)
     function check() {
+      onChange?.()
       if (requireSession !== 'true' && !loginPage(new URL(location.href))) return
       observer.disconnect()
       document.documentElement.style.visibility = 'hidden'
@@ -19,7 +20,15 @@
   }
 
   if (window.parent !== window) {
-    watchLogin(() => window.parent.postMessage('data-portal:session-required', portalOrigin))
+    let lastProject
+    const sendProject = trackProject === 'true' ? () => {
+      const project = /^\/dolphinscheduler\/ui\/projects\/(\d{1,19})(?:\/|$)/.exec(location.pathname)?.[1]
+      if (project && project !== lastProject) {
+        lastProject = project
+        window.parent.postMessage({ type: 'data-portal:scheduler-project', project }, portalOrigin)
+      }
+    } : undefined
+    watchLogin(() => window.parent.postMessage('data-portal:session-required', portalOrigin), sendProject)
     return
   }
 

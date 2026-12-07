@@ -44,13 +44,13 @@ public class PortalService
         client = RestClient.builder().requestFactory(factory).build();
     }
 
-    public Entry entry(String target, Long instance)
+    public Entry entry(String target, String project, Long instance)
     {
         PortalProperties.Target destination = getTarget(target);
         PortalProperties.Workspace workspace = settings.workspaces().get(destination.workspace());
         if (workspace == null || StringUtils.isBlank(workspace.origin()))
         {
-            return new Entry("unconfigured", null, null, null, null);
+            return new Entry("unconfigured", null, null, null, null, null, null, null);
         }
         String origin = origin(workspace.origin());
         if (StringUtils.isNotBlank(destination.dashboardId()))
@@ -59,28 +59,47 @@ public class PortalService
             {
                 throw new ServiceException("该入口的看板配置无效");
             }
-            return new Entry("report", null, null, origin, dashboardId(destination.dashboardId()));
+            return new Entry("report", null, null, origin, dashboardId(destination.dashboardId()), null, null, null);
         }
         String path = destination.path();
         if (StringUtils.isBlank(path))
         {
-            return new Entry("unconfigured", null, null, null, null);
+            return new Entry("unconfigured", null, null, null, null, null, null, null);
         }
-        PortalProperties.Scheduler scheduler = settings.scheduler();
+        String login = StringUtils.isBlank(workspace.loginPath()) ? null : localUrl(origin, workspace.loginPath());
+        String projectCode = null;
+        String projectPicker = null;
         if (path.contains("{project}"))
         {
-            if (scheduler == null || !validProject(scheduler.projectCode()))
+            PortalProperties.Scheduler scheduler = settings.scheduler();
+            projectCode = validProject(project) ? project : scheduler == null ? null : scheduler.projectCode();
+            projectPicker = localUrl(origin, "/dolphinscheduler/ui/projects/list");
+            if (!validProject(projectCode))
             {
-                return new Entry("unconfigured", null, null, null, null);
+                return new Entry("project-required", projectPicker, login, origin, null, null, null, projectPicker);
             }
-            path = path.replace("{project}", scheduler.projectCode());
+            path = path.replace("{project}", projectCode);
         }
         if (instance != null && instance > 0 && "scheduler-runs".equals(target))
         {
             path = path.replaceFirst("/$", "") + "/" + instance;
         }
-        String login = StringUtils.isBlank(workspace.loginPath()) ? null : localUrl(origin, workspace.loginPath());
-        return new Entry("frame", localUrl(origin, path), login, origin, null);
+        String ticketService = switch (destination.workspace())
+        {
+            case "seatunnel", "doris" -> destination.workspace();
+            default -> null;
+        };
+        return new Entry("frame", localUrl(origin, path), login, origin, null, ticketService, projectCode, projectPicker);
+    }
+
+    String ticketPath(String target, String workspace)
+    {
+        PortalProperties.Target destination = getTarget(target);
+        if (!workspace.equals(destination.workspace()) || StringUtils.isBlank(destination.path()))
+        {
+            throw new ServiceException("入口与组件不匹配");
+        }
+        return localPath(destination.path());
     }
 
     public RecentRuns recentRuns()
@@ -246,16 +265,22 @@ public class PortalService
 
     private static String localUrl(String origin, String path)
     {
+        return origin + localPath(path);
+    }
+
+    private static String localPath(String path)
+    {
         URI target = URI.create(path);
         if (!path.startsWith("/") || path.startsWith("//") || target.getRawAuthority() != null
                 || path.indexOf('\\') >= 0 || target.isAbsolute())
         {
             throw new ServiceException("原生工作台路径无效");
         }
-        return origin + path;
+        return path;
     }
 
-    public record Entry(String mode, String url, String loginUrl, String origin, String dashboardId) {}
+    public record Entry(String mode, String url, String loginUrl, String origin, String dashboardId, String ticketService,
+            String project, String projectPicker) {}
 
     public record RecentRuns(String status, List<WorkflowRun> runs) {}
 

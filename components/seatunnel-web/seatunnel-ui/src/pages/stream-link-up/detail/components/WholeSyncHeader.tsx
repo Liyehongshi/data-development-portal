@@ -28,11 +28,11 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
               {
                 title: (
                   <a style={{ fontSize: 12 }} onClick={goBack}>
-                    Task List
+                    任务列表
                   </a>
                 ),
               },
-              { title: <span style={{ fontSize: 12 }}>Streaming Sync</span> },
+              { title: <span style={{ fontSize: 12 }}>流式同步</span> },
             ]}
           />
         </div>
@@ -45,8 +45,8 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
             <DataSourceSelect
               value={sourceType}
               onChange={onSourceChange}
-              placeholder="SOURCE"
-              prefix="SOURCE："
+              placeholder="来源"
+              prefix="来源："
               dataSourceOptions={generateCDCDataSourceOptions()}
               width="48%"
             />
@@ -58,9 +58,9 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
             <DataSourceSelect
               value={targetType}
               onChange={onTargetChange}
-              placeholder="SINK"
+              placeholder="去向"
                dataSourceOptions={generateDataSourceOptions()}
-              prefix="SINK："
+              prefix="去向："
               width="48%"
             />
           </div>

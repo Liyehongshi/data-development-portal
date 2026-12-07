@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.web.domain.AjaxResult;
 import com.ruoyi.common.redis.service.RedisService;
 import com.ruoyi.common.security.annotation.RequiresLogin;
-import com.ruoyi.common.security.annotation.RequiresPermissions;
 import com.ruoyi.common.security.utils.SecurityUtils;
 import com.ruoyi.system.api.model.LoginUser;
 
@@ -31,17 +30,18 @@ public class SeatunnelPortalController
 
     private final Settings settings;
     private final RedisService redis;
+    private final PortalService portal;
 
-    public SeatunnelPortalController(Settings settings, RedisService redis)
+    public SeatunnelPortalController(Settings settings, RedisService redis, PortalService portal)
     {
         this.settings = settings;
         this.redis = redis;
+        this.portal = portal;
     }
 
     @PostMapping("/ticket")
     @RequiresLogin
-    @RequiresPermissions("portal:entry:seatunnel-home")
-    public ResponseEntity<AjaxResult> ticket()
+    public ResponseEntity<AjaxResult> ticket(@RequestParam(defaultValue = "seatunnel-home") String target)
     {
         LoginUser user = SecurityUtils.getLoginUser();
         Integer componentUserId = user == null ? null : settings.users().get(user.getUserid());
@@ -50,14 +50,16 @@ public class SeatunnelPortalController
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore())
                     .body(AjaxResult.error("请使用统一身份登录，并确认账号已绑定 SeaTunnel Web"));
         }
+        String path = portal.ticketPath(target, "seatunnel");
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket, componentUserId.toString(), 30L, TimeUnit.SECONDS);
+        redis.setCacheObject(TICKET_PREFIX + ticket,
+                Map.of("userId", componentUserId.toString(), "path", path), 30L, TimeUnit.SECONDS);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
     }
 
     @PostMapping("/exchange")
-    public ResponseEntity<Map<String, Integer>> exchange(@RequestParam String ticket,
+    public ResponseEntity<Map<String, Object>> exchange(@RequestParam String ticket,
             @RequestHeader(value = "X-Seatunnel-Service-Key", required = false) String serviceKey)
     {
         if (!settings.enabled() || serviceKey == null || !MessageDigest.isEqual(
@@ -69,12 +71,14 @@ public class SeatunnelPortalController
         {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
         }
-        Object userId = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        if (!(userId instanceof String id))
+        Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
+        if (!(payload instanceof Map<?, ?> binding) || !(binding.get("userId") instanceof String id)
+                || !(binding.get("path") instanceof String path))
         {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("userId", Integer.valueOf(id)));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Map.of("userId", Integer.valueOf(id), "path", path));
     }
 
     @ConfigurationProperties("data-portal.seatunnel")

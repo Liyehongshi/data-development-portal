@@ -61,14 +61,14 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
     >
       <Row gutter={24}>
         <Col span={6} key="1">
-          <Form.Item name="createTime" label="CreateTime">
+          <Form.Item name="createTime" label="创建时间">
             <RangePicker size="small" style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={4} key="2">
-          <Form.Item name="status" label="Status">
+          <Form.Item name="status" label="状态">
             <Select
-              placeholder="Select..."
+              placeholder="请选择..."
               size="small"
               allowClear
               options={[
@@ -89,9 +89,9 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           </Form.Item>
         </Col>
         <Col span={4} key="3">
-          <Form.Item name="sourceType" label="Source">
+          <Form.Item name="sourceType" label="来源">
             <Select
-              placeholder="Select..."
+              placeholder="请选择..."
               size="small"
               options={dataSourceOption}
               allowClear
@@ -100,9 +100,9 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           </Form.Item>
         </Col>
         <Col span={4} key="4">
-          <Form.Item name="sinkType" label="Sink">
+          <Form.Item name="sinkType" label="去向">
             <Select
-              placeholder="Select..."
+              placeholder="请选择..."
               size="small"
               options={dataSourceOption}
               allowClear
@@ -115,10 +115,10 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <Space size="small">
               <Button type="primary" htmlType="submit" size="small" style={{ width: 70 }}>
-                Search
+                搜索
               </Button>
               <Button onClick={handleReset} size="small" style={{ width: 70 }}>
-                Reset
+                重置
               </Button>
               {/* <a style={{ fontSize: 12 }} onClick={() => setExpand(!expand)}>
                 <DownOutlined rotate={expand ? 180 : 0} /> 展开

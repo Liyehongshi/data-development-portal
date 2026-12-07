@@ -1,5 +1,10 @@
 log_format data_portal_scheduler '$remote_addr [$time_local] $request_method $uri $status';
 
+map $http_sec_fetch_dest $portal_embed_link {
+    default '';
+    iframe '<link rel="stylesheet" href="/portal/embedded.css">';
+}
+
 server {
     listen 8080;
     server_name _;
@@ -17,6 +22,24 @@ server {
         add_header Cache-Control no-store;
     }
 
+    location = /portal/embedded.css {
+        alias /usr/share/nginx/html/component-embedded.css;
+        default_type text/css;
+    }
+
+    location = /portal/project-check.js {
+        alias /usr/share/nginx/html/scheduler-project-check.js;
+        default_type application/javascript;
+        add_header Cache-Control no-store;
+    }
+
+    location = /portal/project-check {
+        default_type text/html;
+        add_header Cache-Control no-store;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors ${PORTAL_ORIGIN}" always;
+        return 200 '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>检查项目</title><p>正在检查项目权限。</p><script defer src="/portal/project-check.js" data-portal-origin="${PORTAL_ORIGIN}"></script></html>';
+    }
+
     location = /portal/connect {
         default_type text/html;
         add_header Cache-Control no-store;
@@ -31,7 +54,8 @@ server {
         proxy_hide_header Referrer-Policy;
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/workflow/projects?target=scheduler-projects"></script></head>';
+        add_header Vary Sec-Fetch-Dest always;
+        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/workflow/projects?target=scheduler-projects" data-track-project="true"></script></head>';
         sub_filter_once on;
     }
 

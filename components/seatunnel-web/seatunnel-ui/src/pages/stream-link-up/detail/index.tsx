@@ -156,9 +156,9 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       if (res?.code === 0) {
         goBack();
         form.resetFields();
-        message.success("Success");
+        message.success("操作成功");
       } else {
-        message.error(res?.message || (isEdit ? "Fail" : "Fail"));
+        message.error(res?.message || "操作失败");
       }
     } catch (e) {
       console.error(e);
@@ -170,7 +170,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       await form.validateFields();
 
       if (matchMode === "1" && multiTableList.length === 0) {
-        message.warning("[Table Setting] You didn't select any tables 😊  ");
+        message.warning("[表设置] 您还没有选择任何表 😊  ");
         return;
       }
 
@@ -178,7 +178,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       const sinkId = form?.getFieldValue("sinkId");
       if (sourceId === sinkId) {
         message.warning(
-          "[Table Setting] The data source for 'Source' and 'Sink' cannot be the same! 😊"
+          "[表设置] 来源和去向的数据源不能相同！ 😊"
         );
         return;
       }
@@ -231,7 +231,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
             padding: "16px 24px",
           }}
         >
-          <Header title={"Basic Setting"} />
+          <Header title={"基础设置"} />
           <TaskBasicInfoForm
             sourceType={sourceType.dbType}
             sinkType={targetType.dbType}
@@ -297,7 +297,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
             marginBottom: "10vh",
           }}
         >
-          <Header title={"Params Setting"} />
+          <Header title={"参数设置"} />
           <SyncTitle />
           <div>
             <Row gutter={24}>
@@ -317,7 +317,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   layout="vertical"
                 >
                   <Form.Item
-                    label="Startup Mode"
+                    label="启动模式"
                     name="startupMode"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
@@ -325,7 +325,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   >
                     <Select
                       size="small"
-                      placeholder="Select..."
+                      placeholder="请选择..."
                       options={[
                         {
                           label: "EARLIEST",
@@ -343,14 +343,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                     />
                   </Form.Item>
                   <Form.Item
-                    label="Stoptup Mode"
+                    label="停止模式"
                     name="stopMode"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
                     rules={[{ required: true }]}
                   >
                     <Select
-                      placeholder="Select..."
+                      placeholder="请选择..."
                       size="small"
                       options={[
                         {
@@ -365,14 +365,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                     />
                   </Form.Item>
                   <Form.Item
-                    label="Schema Change"
+                    label="Schema 变更"
                     name="schemaChange"
                     rules={[{ required: true }]}
                   >
                     <Switch />
                   </Form.Item>
                   <Divider style={{ padding: 0, margin: "10px 0" }} />
-                  <Form.Item label="Extra Params" name="sourceExtraParams">
+                  <Form.Item label="额外参数" name="sourceExtraParams">
                     <ExtraParamsConfig pluginName={sourceType?.pluginName} />
                   </Form.Item>
                 </Form>
@@ -382,14 +382,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   <Row gutter={24}>
                     <Col span={12}>
                       <Form.Item
-                        label="Schema Save Mode"
+                        label="Schema 保存模式"
                         name="schemaSaveMode"
                         rules={[{ required: true }]}
                       >
                         <Select
                           size="small"
                           showSearch
-                          placeholder="Select..."
+                          placeholder="请选择..."
                           options={[
                             {
                               label: "CREATE IF MISSING",
@@ -407,14 +407,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                     </Col>
                     <Col span={12}>
                       <Form.Item
-                        label="Data Save Mode"
+                        label="数据保存模式"
                         name="dataSaveMode"
                         rules={[{ required: true }]}
                       >
                         <Select
                           size="small"
                           showSearch
-                          placeholder="Select..."
+                          placeholder="请选择..."
                           options={[
                             {
                               label: "APPEND DATA",
@@ -431,14 +431,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   </Row>
 
                   <Form.Item
-                    label="Batch Size"
+                    label="批量大小"
                     name="batchSize"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
                     rules={[{ required: true }]}
                   >
                     <InputNumber
-                      placeholder="Input..."
+                      placeholder="请输入..."
                       size="small"
                       style={{ width: "30%" }}
                     />
@@ -446,7 +446,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   <Row gutter={24}>
                     <Col span={12}>
                       <Form.Item
-                        label="Exactly Once"
+                        label="精确一次"
                         name="exactlyOnce"
                         rules={[{ required: true }]}
                       >
@@ -466,7 +466,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
 
                   <Divider style={{ padding: 0, margin: "6px 0" }} />
 
-                  <Form.Item label="Extra Params" name="sinkExtraParams">
+                  <Form.Item label="额外参数" name="sinkExtraParams">
                     <ExtraParamsConfig pluginName={targetType?.pluginName} />
                   </Form.Item>
                 </Form>

@@ -22,15 +22,24 @@ data-portal:
     scheduler-school:
       workspace: scheduler
       path: "/dolphinscheduler/ui/projects/{project}/workflow-definition"
+    scheduler-definitions:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/workflow-definition"
     scheduler-runs:
       workspace: scheduler
       path: "/dolphinscheduler/ui/projects/{project}/workflow/instances"
+    scheduler-tasks:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/task/instances"
     metadata-home:
       workspace: metadata
-      path: /
+      path: /glossary
     metadata-search:
       workspace: metadata
       path: /explore
+    metadata-tags:
+      workspace: metadata
+      path: /tags
     metadata-lineage:
       workspace: metadata
       path: ${PORTAL_METADATA_LINEAGE_PATH:}
@@ -42,13 +51,121 @@ data-portal:
       dashboard-id: ${PORTAL_SUPERSET_SCORES_DASHBOARD_ID:}
     report-workspace:
       workspace: superset
-      path: /superset/welcome/
+      path: /dashboard/list/
+    report-charts:
+      workspace: superset
+      path: /chart/list/
+    report-datasets:
+      workspace: superset
+      path: /tablemodelview/list/
     seatunnel-home:
       workspace: seatunnel
-      path: /
+      path: /data-source/
+    seatunnel-batch:
+      workspace: seatunnel
+      path: /sync/batch-link-up/
+    seatunnel-stream:
+      workspace: seatunnel
+      path: /sync/stream-link-up/
     doris-console:
       workspace: doris
-      path: /
+      path: /Playground
+    doris-system:
+      workspace: doris
+      path: "/System?path=/"
+    doris-profiles:
+      workspace: doris
+      path: /QueryProfile
+    seatunnel-metrics:
+      workspace: seatunnel
+      path: "/metrics/"
+    scheduler-overview:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}"
+    scheduler-relations:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/workflow/relation"
+    scheduler-timings:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/workflow/timings"
+    scheduler-parameters:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/parameter"
+    scheduler-preferences:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/projects/{project}/preferences"
+    scheduler-files:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/resource/file-manage"
+    scheduler-group-config:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/resource/task-group-option"
+    scheduler-group-queue:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/resource/task-group-queue"
+    scheduler-datasources:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/datasource"
+    scheduler-monitor:
+      workspace: scheduler
+      path: "/dolphinscheduler/ui/monitor/master"
+    metadata-overview:
+      workspace: metadata
+      path: "/my-data"
+    metadata-global-lineage:
+      workspace: metadata
+      path: "/lineage"
+    metadata-quality:
+      workspace: metadata
+      path: "/observability/data-quality"
+    metadata-incidents:
+      workspace: metadata
+      path: "/observability/incident-manager"
+    metadata-alerts:
+      workspace: metadata
+      path: "/observability/alerts"
+    metadata-tests:
+      workspace: metadata
+      path: "/observability/test-library"
+    metadata-marketplace:
+      workspace: metadata
+      path: "/data-marketplace"
+    metadata-domains:
+      workspace: metadata
+      path: "/domain"
+    metadata-products:
+      workspace: metadata
+      path: "/dataProduct"
+    metadata-ontology:
+      workspace: metadata
+      path: "/governance/ontology"
+    metadata-metrics:
+      workspace: metadata
+      path: "/metrics"
+    metadata-governance-workflows:
+      workspace: metadata
+      path: "/workflows"
+    metadata-context:
+      workspace: metadata
+      path: "/context-center/overview"
+    metadata-ai-context:
+      workspace: metadata
+      path: "/context-center/ai-context"
+    metadata-articles:
+      workspace: metadata
+      path: "/context-center/articles"
+    metadata-documents:
+      workspace: metadata
+      path: "/context-center/documents"
+    metadata-memories:
+      workspace: metadata
+      path: "/context-center/memories"
+    metadata-archive:
+      workspace: metadata
+      path: "/context-center/archive"
+    metadata-services:
+      workspace: metadata
+      path: "/connections"
   scheduler:
     api-url: ${PORTAL_SCHEDULER_API_URL:}
     project-code: ${PORTAL_SCHEDULER_PROJECT_CODE:}

@@ -52,17 +52,17 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
 
   const handleDeleteTask = async (record: any) => {
     confirm({
-      title: "Confirm delete ?",
+      title: "确认删除？",
       centered: true,
       content: (
         <span>
-          Are you sure you want to delete the task [
+          确定要删除任务 [
           <span style={{ color: "orange" }}> {record.jobName} </span>
-          ]?
+          ] 吗？
           <br />
         </span>
       ),
-      okText: "Delete",
+      okText: "删除",
       okType: "primary",
       okButtonProps: {
         size: "small",
@@ -76,7 +76,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
         if (record?.id) {
           doDeleteDataSource(record?.id);
         } else {
-          message.error("id is not exist");
+          message.error("任务 ID 不存在");
         }
       },
     });
@@ -109,44 +109,44 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
       <Space size="middle">
         {record?.status === "RUNNING" ? (
           <Popconfirm
-            title="Stop Task"
+            title="停止任务"
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure stop this task?
+                确定要停止该任务吗？
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText="确定"
+            cancelText="取消"
             onConfirm={handleStop}
           >
-            <a style={{ fontWeight: 500 }}>Stop</a>
+            <a style={{ fontWeight: 500 }}>停止</a>
           </Popconfirm>
         ) : (
           <Popconfirm
-            title="Run Task"
+            title="运行任务"
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure to run this task?
+                确定要运行该任务吗？
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText="确定"
+            cancelText="取消"
             onConfirm={handleExecute}
           >
-            <a style={{ fontWeight: 500 }}>Run</a>
+            <a style={{ fontWeight: 500 }}>运行</a>
           </Popconfirm>
         )}
 
         {record?.scheduleStatus === "RUNNING" ? (
           <Popconfirm
-            title="Scheduled Task"
+            title="调度任务"
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure offline this scheduled task?
+                确定要下线该调度任务吗？
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText="确定"
+            cancelText="取消"
             onConfirm={async () => {
               if (record?.taskScheduleId) {
                 const response = await taskScheduleApi.stopSchedule(
@@ -154,7 +154,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
                 );
                 if (response?.code === 0) {
                   cbk();
-                  message.success("Offline Success");
+                  message.success("下线成功");
                 } else {
                   message.error(response?.message);
                 }
@@ -163,18 +163,18 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
               }
             }}
           >
-            <a style={{ fontWeight: 500 }}>Disable</a>
+            <a style={{ fontWeight: 500 }}>下线</a>
           </Popconfirm>
         ) : (
           <Popconfirm
-            title="Scheduled Task"
+            title="调度任务"
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure online this scheduled task?
+                确定要上线该调度任务吗？
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText="确定"
+            cancelText="取消"
             onConfirm={async () => {
               if (record?.taskScheduleId) {
                 const response = await taskScheduleApi.startSchedule(
@@ -182,7 +182,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
                 );
                 if (response?.code === 0) {
                   cbk();
-                  message.success("Online Success");
+                  message.success("上线成功");
                 } else {
                   message.error(response?.message);
                 }
@@ -191,7 +191,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
               }
             }}
           >
-            <a style={{ fontWeight: 500 }}>Enable</a>
+            <a style={{ fontWeight: 500 }}>上线</a>
           </Popconfirm>
         )}
 
@@ -204,7 +204,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
           }}
         >
           <a style={{ fontWeight: 500 }}>
-            More <DownOutlined style={{ fontSize: 12 }} />
+            更多 <DownOutlined style={{ fontSize: 12 }} />
           </a>
         </Dropdown>
         <TaskViewModal ref={ref} />

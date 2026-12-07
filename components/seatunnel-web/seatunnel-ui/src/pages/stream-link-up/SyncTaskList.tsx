@@ -65,20 +65,20 @@ const App: React.FC<Props> = ({ goDetail }) => {
   };
 
   const menuItems = [
-    { key: "view", label: <span style={{ fontWeight: 500 }}>View</span> },
-    { key: "edit", label: <span style={{ fontWeight: 500 }}>Edit</span> },
-    { key: "delete", label: <span style={{ fontWeight: 500 }}>Delete</span> },
+    { key: "view", label: <span style={{ fontWeight: 500 }}>查看</span> },
+    { key: "edit", label: <span style={{ fontWeight: 500 }}>编辑</span> },
+    { key: "delete", label: <span style={{ fontWeight: 500 }}>删除</span> },
   ];
 
   const baseColumns = [
     {
-      title: "Name",
+      title: "名称",
       dataIndex: "jobName",
       width: "15%",
       ellipsis: true,
     },
     {
-      title: "Sync Plan",
+      title: "同步方案",
       dataIndex: "",
       width: "20%",
       render: (content: any, record: any) => (
@@ -86,7 +86,7 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Status",
+      title: "状态",
       dataIndex: "taskParams",
       width: "7%",
       render: (content: any, record: any) => (
@@ -94,7 +94,7 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Execution",
+      title: "执行情况",
       dataIndex: "Execution",
       width: "35%",
       render: (content: any, record: any) => (
@@ -102,12 +102,12 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Update Time",
+      title: "更新时间",
       dataIndex: "updateTime",
       width: "10%",
     },
     {
-      title: "Operate",
+      title: "操作",
       dataIndex: "",
       width: "17%",
       fixed: "right",

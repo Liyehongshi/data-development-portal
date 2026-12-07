@@ -35,18 +35,18 @@ const TaskBasicInfoForm = ({
         <Row gutter={24}>
           <Col span={12}>
             <Form.Item
-              label="Job Name"
+              label="任务名称"
               name="jobName"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
               rules={[{ required: true }]}
             >
-              <Input placeholder="Input..." maxLength={100} size="small" />
+              <Input placeholder="请输入..." maxLength={100} size="small" />
             </Form.Item>
           </Col>
           <Col span={12}>
             <Form.Item
-              label="Job Type"
+              label="任务类型"
               name="jobType"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
@@ -73,7 +73,7 @@ const TaskBasicInfoForm = ({
                     ),
                   },
                 ]}
-                placeholder="Select..."
+                placeholder="请选择..."
               />
             </Form.Item>
           </Col>
@@ -82,24 +82,24 @@ const TaskBasicInfoForm = ({
         <Row gutter={24}>
           <Col span={12}>
             <Form.Item
-              label="ck.interval"
+              label="检查点间隔"
               name="checkpointInterval"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
               rules={[{ required: true }]}
             >
-              <Input placeholder="Input..." maxLength={100} size="small" />
+              <Input placeholder="请输入..." maxLength={100} size="small" />
             </Form.Item>
           </Col>
           <Col span={12}>
             <Form.Item
-              label="ck.timeout"
+              label="检查点超时"
               name="checkpointTimeout"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
               rules={[{ required: true }]}
             >
-              <Input size="small" placeholder="Input..." />
+              <Input size="small" placeholder="请输入..." />
             </Form.Item>
           </Col>
         </Row>
@@ -107,14 +107,14 @@ const TaskBasicInfoForm = ({
         <Row gutter={24} style={{ marginBottom: 4 }}>
           <Col span={12}>
             <Form.Item
-              label="Client"
+              label="客户端"
               name="clientId"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
             >
               <Select
                 size="small"
-                placeholder="Select..."
+                placeholder="请选择..."
                 options={[
                   {
                     label: (
@@ -130,20 +130,20 @@ const TaskBasicInfoForm = ({
           </Col>
           <Col span={12}>
             <Form.Item
-              label="parallelism"
+              label="并行度"
               name="parallelism"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
               rules={[{ required: true }]}
             >
-              <Input placeholder="Input..." maxLength={100} size="small" />
+              <Input placeholder="请输入..." maxLength={100} size="small" />
             </Form.Item>
           </Col>
         </Row>
         <Row gutter={24} style={{ marginBottom: 16 }}>
           <Col span={12}>
             <Form.Item
-              label="Description"
+              label="描述"
               name="jobDesc"
               labelCol={{ span: 4 }}
               wrapperCol={{ span: 19 }}
@@ -151,7 +151,7 @@ const TaskBasicInfoForm = ({
               <TextArea
                 showCount
                 rows={4}
-                placeholder="Input..."
+                placeholder="请输入..."
                 size="small"
                 maxLength={1024}
               />

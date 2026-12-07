@@ -17,11 +17,14 @@ export type RecentRuns = {
 }
 
 export type PortalEntry = {
-  mode: 'frame' | 'report' | 'unconfigured'
+  mode: 'frame' | 'report' | 'unconfigured' | 'project-required'
   url: string | null
   origin: string | null
   loginUrl: string | null
   dashboardId: string | null
+  ticketService: 'seatunnel' | 'doris' | null
+  project: string | null
+  projectPicker: string | null
 }
 
 export type PortalOidc = { enabled: boolean; required: boolean; endSessionUrl: string }
@@ -46,20 +49,20 @@ export async function getRecentRuns(): Promise<RecentRuns> {
   return result.data
 }
 
-export async function getPortalEntry(target: string, instance?: string): Promise<PortalEntry> {
+export async function getPortalEntry(target: string, instance?: string, project?: string): Promise<PortalEntry> {
   const result: Result<PortalEntry> = await request({
     url: `/system/portal/entry/${encodeURIComponent(target)}`,
     method: 'get',
-    params: { instance }
+    params: { instance, project }
   })
   return result.data
 }
 
-export async function getComponentSessionTicket(target: 'seatunnel-home' | 'doris-console'): Promise<string> {
-  const component = target === 'seatunnel-home' ? 'seatunnel' : 'doris'
+export async function getComponentSessionTicket(component: 'seatunnel' | 'doris', target: string): Promise<string> {
   const result: Result<{ ticket: string }> = await request({
     url: `/system/portal/${component}/ticket`,
     method: 'post',
+    params: { target },
     headers: { repeatSubmit: false }
   })
   return result.data.ticket
