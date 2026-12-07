@@ -94,6 +94,10 @@ const useUserStore = defineStore(
           this.token = ''
           this.roles = []
           this.permissions = []
+          // 门户为组件会话写入的键（工作台记忆、票据往返状态）不能跨账号复用。
+          Object.keys(sessionStorage)
+            .filter(key => key.startsWith('data-portal:'))
+            .forEach(key => sessionStorage.removeItem(key))
           removeToken()
         }
       }

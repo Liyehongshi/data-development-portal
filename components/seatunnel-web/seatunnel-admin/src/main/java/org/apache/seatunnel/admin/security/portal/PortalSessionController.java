@@ -20,10 +20,17 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.net.URI;
+import java.util.regex.Pattern;
 
 @RestController
 @ConditionalOnProperty(name = "seatunnel.portal.enabled", havingValue = "true")
 class PortalSessionController {
+    /**
+     * 票据只能落到本源的绝对路径。这里排除了反斜杠、空白、大括号和插入符等
+     * URI.create 会直接拒绝的字符，避免配置写错时抛 500。
+     */
+    private static final Pattern LANDING = Pattern.compile("/(?!/)[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]+");
+
     private final String origin;
     private final String serviceKey;
     private final RestClient portal;
@@ -60,8 +67,13 @@ class PortalSessionController {
         } catch (RestClientException error) {
             return response(HttpStatus.UNAUTHORIZED).build();
         }
-        if (binding == null || binding.path() == null || !binding.path().startsWith("/")
-                || binding.path().startsWith("//") || binding.path().indexOf('\\') >= 0) {
+        if (binding == null || binding.path() == null || !LANDING.matcher(binding.path()).matches()) {
+            return response(HttpStatus.UNAUTHORIZED).build();
+        }
+        URI landing;
+        try {
+            landing = URI.create(binding.path());
+        } catch (IllegalArgumentException error) {
             return response(HttpStatus.UNAUTHORIZED).build();
         }
         String cookie = sessions.start(binding.userId(), request);
@@ -69,7 +81,7 @@ class PortalSessionController {
             return response(HttpStatus.FORBIDDEN).build();
         }
         return response(HttpStatus.SEE_OTHER).header(HttpHeaders.SET_COOKIE, cookie)
-                .location(URI.create(binding.path())).build();
+                .location(landing).build();
     }
 
     @GetMapping("/portal/session/check")

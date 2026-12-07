@@ -1,5 +1,6 @@
 import { Button } from "antd";
 import React, { useState } from "react";
+import { useIntl } from "@umijs/max";
 import KafkaReadDialog from "../data-source/components/KafkaReadDialog";
 
 // 图标组件
@@ -33,6 +34,7 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
   targetType,
   setTargetType,
 }) => {
+  const intl = useIntl();
   const [readingKafka, setReadingKafka] = useState(false);
   const handleSourceChange = (value: string, option: any) => {
     setSourceType({
@@ -60,12 +62,22 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
             <div className="jy-dc-ui-title-name">
               <div
                 className="jy-dc-ui-title-name-content"
-                title="流式同步"
+                title={intl.formatMessage({
+                  id: "pages.datasync.stream.header.title",
+                  defaultMessage: "Streaming Data Sync Job",
+                })}
               >
-                流式同步
+                {intl.formatMessage({
+                  id: "pages.datasync.stream.header.title",
+                  defaultMessage: "Streaming Data Sync Job",
+                })}
               </div>
               <div className="jy-dc-ui-title-sub-name">
-                选择来源和目标配置同步任务，也可以直接读取 Kafka 消息。
+                {intl.formatMessage({
+                  id: "pages.datasync.stream.header.subtitle",
+                  defaultMessage:
+                    "Choose a source and a target to configure a streaming sync job, or read Kafka messages directly.",
+                })}
               </div>
             </div>
           </div>
@@ -79,8 +91,14 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
               value={sourceType}
               onChange={handleSourceChange}
               dataSourceOptions={sourceOptions}
-              placeholder="选择来源"
-              prefix="来源："
+              placeholder={intl.formatMessage({
+                id: "pages.datasync.stream.source.placeholder",
+                defaultMessage: "SOURCE",
+              })}
+              prefix={intl.formatMessage({
+                id: "pages.datasync.stream.source.prefix",
+                defaultMessage: "SOURCE:",
+              })}
             />
 
             {!isKafkaSource && (
@@ -92,8 +110,14 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
                   value={targetType}
                   dataSourceOptions={generateDataSourceOptions()}
                   onChange={handleTargetChange}
-                  placeholder="选择目标"
-                  prefix="目标："
+                  placeholder={intl.formatMessage({
+                    id: "pages.datasync.stream.sink.placeholder",
+                    defaultMessage: "SINK",
+                  })}
+                  prefix={intl.formatMessage({
+                    id: "pages.datasync.stream.sink.prefix",
+                    defaultMessage: "SINK:",
+                  })}
                 />
               </>
             )}
@@ -104,10 +128,23 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
               disabled={isButtonDisabled}
               onClick={() => isKafkaSource ? setReadingKafka(true) : goDetail(undefined)}
             >
-              {isKafkaSource ? "读取 Kafka" : "开始配置"}
+              {isKafkaSource
+                ? intl.formatMessage({
+                    id: "pages.datasync.stream.button.readKafka",
+                    defaultMessage: "READ KAFKA",
+                  })
+                : intl.formatMessage({
+                    id: "pages.datasync.stream.button.start",
+                    defaultMessage: "START",
+                  })}
             </Button>
             {!isKafkaSource && (
-              <Button style={{ marginLeft: 8 }} onClick={() => setReadingKafka(true)}>读取 Kafka</Button>
+              <Button style={{ marginLeft: 8 }} onClick={() => setReadingKafka(true)}>
+                {intl.formatMessage({
+                  id: "pages.datasync.stream.button.readKafka",
+                  defaultMessage: "READ KAFKA",
+                })}
+              </Button>
             )}
           </div>
         </div>

@@ -26,7 +26,7 @@ public class PortalController
 
     @GetMapping("/entry/{target}")
     public AjaxResult entry(@PathVariable String target,
-            @RequestParam(required = false) String project, @RequestParam(required = false) Long instance)
+            @RequestParam(required = false) String project, @RequestParam(required = false) String instance)
     {
         return AjaxResult.success(portal.entry(target, project, instance));
     }

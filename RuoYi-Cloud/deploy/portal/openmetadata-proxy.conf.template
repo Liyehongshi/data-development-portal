@@ -51,7 +51,7 @@ server {
         proxy_hide_header Referrer-Policy;
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="${PORTAL_OM_ENTRY}"></script></head>';
         sub_filter_once on;
     }
 
@@ -63,7 +63,7 @@ server {
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
         add_header Vary Sec-Fetch-Dest always;
         sub_filter '<head>' '<head>$portal_mode_script';
-        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
+        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="${PORTAL_OM_ENTRY}"></script></head>';
         sub_filter_once on;
     }
 }

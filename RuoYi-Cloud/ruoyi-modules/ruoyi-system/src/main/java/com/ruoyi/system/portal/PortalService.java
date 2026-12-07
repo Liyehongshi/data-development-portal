@@ -44,7 +44,7 @@ public class PortalService
         client = RestClient.builder().requestFactory(factory).build();
     }
 
-    public Entry entry(String target, String project, Long instance)
+    public Entry entry(String target, String project, String instance)
     {
         PortalProperties.Target destination = getTarget(target);
         PortalProperties.Workspace workspace = settings.workspaces().get(destination.workspace());
@@ -80,8 +80,12 @@ public class PortalService
             }
             path = path.replace("{project}", projectCode);
         }
-        if (instance != null && instance > 0 && "scheduler-runs".equals(target))
+        if (StringUtils.isNotBlank(instance))
         {
+            if (!"scheduler-runs".equals(target) || !instance.matches("[1-9][0-9]{0,17}"))
+            {
+                throw new ServiceException("运行实例标识无效");
+            }
             path = path.replaceFirst("/$", "") + "/" + instance;
         }
         String ticketService = switch (destination.workspace())
@@ -95,11 +99,16 @@ public class PortalService
     String ticketPath(String target, String workspace)
     {
         PortalProperties.Target destination = getTarget(target);
-        if (!workspace.equals(destination.workspace()) || StringUtils.isBlank(destination.path()))
+        String path = destination.path();
+        if (!workspace.equals(destination.workspace()) || StringUtils.isBlank(path))
         {
             throw new ServiceException("入口与组件不匹配");
         }
-        return localPath(destination.path());
+        if (path.indexOf('{') >= 0)
+        {
+            throw new ServiceException("该入口需要先选择项目，无法用组件票据直接打开");
+        }
+        return localPath(path);
     }
 
     public RecentRuns recentRuns()

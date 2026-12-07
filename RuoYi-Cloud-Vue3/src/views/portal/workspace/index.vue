@@ -24,13 +24,23 @@ const checkingProject = ref(false)
 const choosingProject = ref(false)
 const projectHint = ref('')
 const ticketSession = computed(() => !!entry.value?.ticketService && !!entry.value?.loginUrl)
-const projectKey = computed(() => `data-portal:scheduler-project:${userStore.id}`)
+// 用户信息可能尚未返回，此时退化为固定键，避免读写落在不同键上丢掉项目记忆。
+const projectKey = computed(() => `data-portal:scheduler-project:${userStore.id || userStore.name || 'current'}`)
 const pendingKey = 'data-portal:component-pending'
 const returnedKey = 'data-portal:component-returned'
+const projectCheckTimeout = 9000
 let generation = 0
 let frameReadyAt = 0
 let reusedSession = false
+let projectCheckTimer: ReturnType<typeof setTimeout> | undefined
 let dashboard: EmbeddedDashboard | undefined
+
+function stopProjectCheck() {
+  if (projectCheckTimer !== undefined) {
+    clearTimeout(projectCheckTimer)
+    projectCheckTimer = undefined
+  }
+}
 
 function startIdentitySession(destination: PortalEntry) {
   if (!destination.origin || !destination.loginUrl) return
@@ -66,6 +76,7 @@ async function load() {
   checkingProject.value = false
   choosingProject.value = false
   projectHint.value = ''
+  stopProjectCheck()
   reusedSession = false
   failed.value = false
   loading.value = true
@@ -79,7 +90,7 @@ async function load() {
     const project = target.startsWith('scheduler-') ? route.query.project || sessionStorage.getItem(projectKey.value) : undefined
     const destination = await getPortalEntry(
       target,
-      typeof instance === 'string' && /^\d{1,19}$/.test(instance) ? instance : undefined,
+      typeof instance === 'string' && /^[1-9][0-9]{0,17}$/.test(instance) ? instance : undefined,
       typeof project === 'string' && /^\d{1,19}$/.test(project) ? project : undefined
     )
     if (attempt !== generation) return
@@ -135,6 +146,14 @@ async function load() {
           check.searchParams.set('project', destination.project)
           checkingProject.value = true
           frameUrl.value = check.toString()
+          // 检查页由组件代理提供，脚本缺失或被拦截时不会回消息，这里必须自己收尾。
+          stopProjectCheck()
+          projectCheckTimer = setTimeout(() => {
+            projectCheckTimer = undefined
+            if (attempt === generation && checkingProject.value) {
+              chooseProject('暂时无法确认项目状态，请从列表重新选择。')
+            }
+          }, projectCheckTimeout)
         }
         frameReadyAt = Date.now()
         frameReady.value = true
@@ -169,6 +188,7 @@ function refreshFrame() {
 
 function chooseProject(hint = '请在列表中打开一个项目。没有项目时可以先创建。') {
   if (!entry.value?.projectPicker) return
+  stopProjectCheck()
   choosingProject.value = true
   checkingProject.value = false
   projectHint.value = hint
@@ -181,6 +201,7 @@ function onComponentMessage(event: MessageEvent) {
       !frameReady.value) return
   if (event.data?.type === 'data-portal:project-check' && checkingProject.value &&
       event.data.project === destination.project) {
+    stopProjectCheck()
     checkingProject.value = false
     if (event.data.status === 'ready') {
       frameUrl.value = destination.url
@@ -206,6 +227,8 @@ function onComponentMessage(event: MessageEvent) {
     return
   }
   if (event.data !== 'data-portal:session-required' || !entry.value?.loginUrl) return
+  stopProjectCheck()
+  checkingProject.value = false
   componentSessions.delete(event.origin)
   frameReady.value = false
   if (!reusedSession && Date.now() - frameReadyAt < 3000) {
@@ -217,8 +240,14 @@ function onComponentMessage(event: MessageEvent) {
 
 window.addEventListener('message', onComponentMessage)
 watch(() => [route.query.target, route.query.instance, route.query.project], load, { immediate: true })
+// 换账号后门户令牌即失效，内存里的组件会话状态要一起丢掉，否则会少一次身份重连。
+watch(() => userStore.token, () => {
+  componentSessions.clear()
+  reusedSession = false
+})
 onUnmounted(() => {
   generation++
+  stopProjectCheck()
   dashboard?.unmount()
   window.removeEventListener('message', onComponentMessage)
 })

@@ -57,8 +57,12 @@ server {
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # sub_filter only matches plaintext, so the upstream must not gzip the HTML.
         proxy_set_header Accept-Encoding "";
         add_header Vary Sec-Fetch-Dest always;
+        # No frame-ancestors here on purpose. Superset frames its own dashboards, and
+        # nginx add_header is not inherited into a location that declares its own, so a
+        # server-level CSP would silently disappear from /portal/connected below.
         sub_filter '</head>' '$portal_embed_link</head>';
     }
 }

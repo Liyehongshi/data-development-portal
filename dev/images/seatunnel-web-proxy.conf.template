@@ -12,7 +12,7 @@ server {
   listen 80;
   absolute_redirect off;
   root /usr/share/nginx/html;
-  add_header Content-Security-Policy "frame-ancestors http://127.0.0.1:15173" always;
+  add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
   client_max_body_size 200m;
 
   resolver 127.0.0.11 valid=15s;
@@ -63,7 +63,7 @@ server {
     auth_request /_portal_session_check;
     error_page 401 = @portal_login;
     add_header Vary Sec-Fetch-Dest always;
-    add_header Content-Security-Policy "frame-ancestors http://127.0.0.1:15173" always;
+    add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
     sub_filter '</head>' '$portal_embed_link</head>';
   }
 
@@ -75,9 +75,9 @@ server {
   location @portal_login {
     default_type text/html;
     if ($http_sec_fetch_dest = iframe) {
-      return 401 '<!doctype html><meta charset="utf-8"><script defer src="/portal/return.js" data-portal-origin="http://127.0.0.1:15173" data-require-session="true"></script>';
+      return 401 '<!doctype html><meta charset="utf-8"><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-require-session="true"></script>';
     }
-    return 302 http://127.0.0.1:15173/integration/seatunnel?target=seatunnel-home;
+    return 302 ${PORTAL_ORIGIN}${PORTAL_SEATUNNEL_ENTRY};
   }
 
   location = /healthz {

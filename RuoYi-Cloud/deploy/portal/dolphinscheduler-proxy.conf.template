@@ -55,7 +55,7 @@ server {
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
         add_header Vary Sec-Fetch-Dest always;
-        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/workflow/projects?target=scheduler-projects" data-track-project="true"></script></head>';
+        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="${PORTAL_DS_ENTRY}" data-track-project="true"></script></head>';
         sub_filter_once on;
     }
 

@@ -104,6 +104,19 @@ export default {
 
   'pages.datasync.header.button.start': '开始',
 
+  'pages.datasync.stream.header.title': '流式同步',
+  'pages.datasync.stream.header.subtitle':
+    '选择来源和目标配置同步任务，也可以直接读取 Kafka 消息。',
+
+  'pages.datasync.stream.source.placeholder': '选择来源',
+  'pages.datasync.stream.source.prefix': '来源：',
+
+  'pages.datasync.stream.sink.placeholder': '选择目标',
+  'pages.datasync.stream.sink.prefix': '目标：',
+
+  'pages.datasync.stream.button.start': '开始配置',
+  'pages.datasync.stream.button.readKafka': '读取 Kafka',
+
   // menu
   'pages.job.menu.view': '查看',
   'pages.job.menu.edit': '编辑',

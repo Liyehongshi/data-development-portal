@@ -2,6 +2,7 @@ package com.ruoyi.system.portal;
 
 import java.net.HttpCookie;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.util.UriComponentsBuilder;
 import com.ruoyi.common.core.constant.CacheConstants;
 import com.ruoyi.common.core.web.domain.AjaxResult;
 import com.ruoyi.common.redis.service.RedisService;
@@ -73,7 +73,7 @@ public class DorisPortalController
                     .body(AjaxResult.error("请使用统一身份登录，并确认账号已绑定 Doris"));
         }
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket, Map.of("portalToken", user.getToken(), "path", path, "target", target),
+        redis.setCacheObject(TICKET_PREFIX + ticket, PortalBinding.encode(user.getToken(), path, target),
                 30L, TimeUnit.SECONDS);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
@@ -93,11 +93,14 @@ public class DorisPortalController
             return deny(HttpStatus.BAD_REQUEST);
         }
         Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        if (!(payload instanceof Map<?, ?> binding) || !(binding.get("portalToken") instanceof String portalToken)
-                || !(binding.get("path") instanceof String path) || !(binding.get("target") instanceof String target))
+        String[] binding = PortalBinding.decode(payload, 3);
+        if (binding == null)
         {
             return deny(HttpStatus.UNAUTHORIZED);
         }
+        String portalToken = binding[0];
+        String path = binding[1];
+        String target = binding[2];
         Account account = account(portalUser(portalToken), target);
         if (account == null)
         {
@@ -117,10 +120,10 @@ public class DorisPortalController
             {
                 String session = UUID.randomUUID().toString();
                 redis.setCacheObject(SESSION_PREFIX + session,
-                        Map.of("portalToken", portalToken, "nativeSession", nativeSession, "target", target),
+                        PortalBinding.encode(portalToken, nativeSession, target),
                         SESSION_DURATION.toHours(), TimeUnit.HOURS);
-                URI location = UriComponentsBuilder.fromPath("/portal/ready").queryParam("path", "{path}")
-                        .encode().buildAndExpand(path).toUri();
+                URI location = URI.create("/portal/ready?path="
+                        + URLEncoder.encode(path, StandardCharsets.UTF_8));
                 return ResponseEntity.status(HttpStatus.SEE_OTHER).cacheControl(CacheControl.noStore())
                         .location(location)
                         .header(HttpHeaders.SET_COOKIE, cookie(PORTAL_COOKIE, session), cookie(DORIS_COOKIE, nativeSession))
@@ -147,11 +150,10 @@ public class DorisPortalController
         if (uuid(session) && uuid(nativeSession))
         {
             Object payload = redis.getCacheObject(SESSION_PREFIX + session);
-            if (payload instanceof Map<?, ?> binding && nativeSession.equals(binding.get("nativeSession"))
-                    && binding.get("portalToken") instanceof String portalToken
-                    && binding.get("target") instanceof String target)
+            String[] binding = PortalBinding.decode(payload, 3);
+            if (binding != null && binding[1].equals(nativeSession))
             {
-                Account account = account(portalUser(portalToken), target);
+                Account account = account(portalUser(binding[0]), binding[2]);
                 if (account != null)
                 {
                     return ResponseEntity.noContent().cacheControl(CacheControl.noStore())

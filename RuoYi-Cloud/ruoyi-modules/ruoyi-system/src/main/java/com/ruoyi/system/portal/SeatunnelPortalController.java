@@ -52,8 +52,8 @@ public class SeatunnelPortalController
         }
         String path = portal.ticketPath(target, "seatunnel");
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket,
-                Map.of("userId", componentUserId.toString(), "path", path), 30L, TimeUnit.SECONDS);
+        redis.setCacheObject(TICKET_PREFIX + ticket, PortalBinding.encode(componentUserId.toString(), path),
+                30L, TimeUnit.SECONDS);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
     }
@@ -72,13 +72,13 @@ public class SeatunnelPortalController
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
         }
         Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        if (!(payload instanceof Map<?, ?> binding) || !(binding.get("userId") instanceof String id)
-                || !(binding.get("path") instanceof String path))
+        String[] binding = PortalBinding.decode(payload, 2);
+        if (binding == null)
         {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("userId", Integer.valueOf(id), "path", path));
+                .body(Map.of("userId", Integer.valueOf(binding[0]), "path", binding[1]));
     }
 
     @ConfigurationProperties("data-portal.seatunnel")

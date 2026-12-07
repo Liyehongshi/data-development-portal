@@ -106,6 +106,19 @@ export default {
 
   'pages.datasync.header.button.start': 'START',
 
+  'pages.datasync.stream.header.title': 'Streaming Data Sync Job',
+  'pages.datasync.stream.header.subtitle':
+    'Choose a source and a target to configure a streaming sync job, or read Kafka messages directly.',
+
+  'pages.datasync.stream.source.placeholder': 'SOURCE',
+  'pages.datasync.stream.source.prefix': 'SOURCE:',
+
+  'pages.datasync.stream.sink.placeholder': 'SINK',
+  'pages.datasync.stream.sink.prefix': 'SINK:',
+
+  'pages.datasync.stream.button.start': 'START',
+  'pages.datasync.stream.button.readKafka': 'READ KAFKA',
+
   // menu
   'pages.job.menu.view': 'View',
   'pages.job.menu.edit': 'Edit',

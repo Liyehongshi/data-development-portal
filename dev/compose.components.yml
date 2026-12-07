@@ -63,6 +63,7 @@ services:
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_DS_UPSTREAM: http://scheduler:12345
+      PORTAL_DS_ENTRY: /workflow/projects?target=scheduler-projects
     volumes:
       - ../RuoYi-Cloud/deploy/portal/dolphinscheduler-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ../RuoYi-Cloud/deploy/portal/scheduler-project-check.js:/usr/share/nginx/html/scheduler-project-check.js:ro
@@ -145,8 +146,11 @@ services:
       context: ../components/seatunnel-web/seatunnel-ui
       dockerfile: ../../../dev/images/seatunnel-web-ui.Dockerfile
     ports: ['127.0.0.1:15802:80']
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_SEATUNNEL_ENTRY: /integration/seatunnel?target=seatunnel-home
     volumes:
-      - ./images/seatunnel-web-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./images/seatunnel-web-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
       - ../RuoYi-Cloud/deploy/portal/component-embedded.css:/usr/share/nginx/html/component-embedded.css:ro
     depends_on:
@@ -224,6 +228,7 @@ services:
       PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_DORIS_UPSTREAM: http://doris-fe:8030
       PORTAL_SYSTEM_UPSTREAM: http://system:9201
+      PORTAL_DORIS_ENTRY: /query/doris?target=doris-console
       PORTAL_DORIS_SERVICE_KEY: ${DEV_DORIS_PORTAL_SERVICE_KEY:?Run the development launcher first}
     volumes:
       - ../RuoYi-Cloud/deploy/portal/doris-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
@@ -308,6 +313,7 @@ services:
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_OM_UPSTREAM: http://metadata:8585
+      PORTAL_OM_ENTRY: /assets/search?target=metadata-search
     volumes:
       - ../RuoYi-Cloud/deploy/portal/openmetadata-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ../RuoYi-Cloud/deploy/portal/openmetadata-embedded-mode.js:/usr/share/nginx/html/openmetadata-embedded-mode.js:ro

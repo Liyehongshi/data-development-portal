@@ -34,9 +34,7 @@ export async function getInitialState(): Promise<{
   }
   const fetchUserInfo = async () => {
     try {
-      console.log("-0-0-29093")
       const msg = await HttpUtils.get<API.CurrentUser | undefined>("/api/v1/users/currentUser");
-      console.log(msg);
       return msg.data;
     } catch (_error) {
       history.push(loginPath);
@@ -87,7 +85,6 @@ export const layout: RunTimeLayoutConfig = ({
     footerRender: () => <Footer />,
     onPageChange: () => {
       const { location } = history;
-      console.log(initialState?.currentUser);
       // 如果没有登录，重定向到 login
       if (!initialState?.currentUser && location.pathname !== loginPath) {
         history.push(loginPath);
