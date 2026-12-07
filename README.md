@@ -19,25 +19,113 @@
 
 先在门户完成一次 Keycloak 登录，再打开五个组件工作台。DolphinScheduler、OpenMetadata 和 Superset 复用现有 OIDC 会话，SeaTunnel Web 和 Doris 通过门户短期票据建立组件会话。若依控制入口权限，各组件按自身角色和绑定账号授权业务操作。
 
-## 本地快速启动
+## 组件如何配合
 
-准备 Git、Node.js 24、Docker Engine 或 Docker Desktop，以及 Docker Compose v2。Windows 下使用 Linux 容器，并尽量把仓库克隆到较短的路径。通过 IDEA 启动还需要 JDK 21 和 Maven 3.9。
+```mermaid
+flowchart LR
+    Browser["浏览器"] --> Portal["若依门户与网关"]
+    Portal -->|统一身份认证| Keycloak["Keycloak"]
+    Portal -->|工作流| Scheduler["DolphinScheduler"]
+    Portal -->|数据集成| Web["SeaTunnel Web"]
+    Web -->|提交任务与查询状态| Engine["SeaTunnel 引擎"]
+    Portal -->|数据查询| Doris["Doris FE / BE"]
+    Portal -->|数据资产| Metadata["OpenMetadata"]
+    Portal -->|分析报表| Superset["Superset"]
+    Superset -. 按需配置数据连接 .-> Doris
+```
 
-用 IntelliJ IDEA 打开仓库根目录，运行 `Portal Local`。也可以从仓库根目录执行以下命令。
+门户将菜单、身份和工作台入口放在一起。各组件仍独立执行任务、保存数据和检查权限。可以把数据同步、调度、查询分析和元数据采集串成学习练习，其中的任务、数据库连接、看板和采集配置需要按练习创建。
+
+## 用智能体部署（推荐）
+
+推荐在本机已克隆的仓库中使用能读取文件、执行终端命令的开发智能体，例如 [Codex CLI](https://developers.openai.com/codex/cli)。让智能体检查 Docker、等待服务就绪、查看失败日志，再用浏览器验收统一登录。首次体验可以先选「核心模式」，需要练习五个组件时再启用「完整模式」。
+
+在仓库根目录打开智能体，把下面这段指令交给它。将第一行的「完整模式」改成「核心模式」即可缩小启动范围。
+
+```text
+请在当前机器部署这个仓库的本地学习环境，使用完整模式，并陪同验证启动结果。
+
+1. 阅读 README.md、dev/README.md、dev/local.mjs 和 dev 下的两个 Compose 文件。
+2. 检查 Node.js 24、Docker 服务、Docker Compose 插件、Linux 容器模式，以及计划使用的端口是否被占用。
+3. 先运行 node dev/local.mjs check。完整模式运行 node dev/local.mjs up，核心模式运行 node dev/local.mjs up-core。
+4. 等待启动命令完成，再运行 node dev/local.mjs ps。若出错，指出第一个失败的服务和相关日志，在当前开发环境范围内修复并复验。
+5. 打开 http://127.0.0.1:15173，检查 Keycloak 统一登录。完整模式再逐个打开 SeaTunnel Web、DolphinScheduler、Doris、OpenMetadata 和 Superset，确认进入工作台且没有组件密码页。如果需要我完成首次身份验证，请停在 Keycloak 页面。若缺少浏览器权限，请说明哪些步骤需要我验证。
+6. 汇报实际执行的命令、已通过的检查、待验证事项和遇到的限制。把访问地址、启动模式和凭据所在文件告诉我。
+
+只操作本项目的开发环境，保留已有数据卷和其他项目的容器。凭据留在本机，汇报时只说明所在文件。需要清理数据、改动系统设置或对外发布时，先说明影响并等我确认。
+```
+
+智能体只能操作它所在机器上可访问的 Docker 和浏览器。如果服务在另一台机器，先在目标机器打开工作区，让智能体在同一环境中执行和验证。
+
+## 手动部署
+
+准备 Git、Node.js 24、Docker Engine 或 Docker Desktop，以及能运行 `docker compose` 的 Compose 插件。Windows 下使用 Linux 容器，并尽量把仓库克隆到较短的路径。通过 IDEA 启动还需要 JDK 21 和 Maven 3.9。
+
+### 1. 克隆并检查环境
+
+```shell
+git -c core.longpaths=true clone https://github.com/Liyehongshi/data-development-portal.git
+cd data-development-portal
+node --version
+docker version
+docker compose version
+docker info --format '{{.OSType}}'
+node dev/local.mjs check
+```
+
+确认能看到 Docker 的 Server 版本，并且容器操作系统为 `linux`。完整启动需要下载多个镜像并构建本地应用，请预留内存和磁盘。首次启动时间取决于网络和机器配置。
+
+### 2. 选择启动范围
+
+| 模式 | 命令 | IDEA 配置 | 适合的练习 |
+| --- | --- | --- | --- |
+| 核心 | `node dev/local.mjs up-core` | `Portal Core` | 若依前后端、菜单、权限和 Keycloak 登录 |
+| 完整 | `node dev/local.mjs up` | `Portal Local` | 验证五个组件、组件代理和不同的单点登录方式 |
+
+通过 IDEA 启动时，打开仓库根目录后选择对应运行配置。使用终端启动完整环境时执行以下命令。
 
 ```shell
 node dev/local.mjs up
+node dev/local.mjs ps
 ```
+
+### 3. 登录并验收
 
 访问 [本地门户](http://127.0.0.1:15173)，点击「统一身份登录」。本地用户名为 `admin`，首次启动生成的密码保存在 `dev/.state/runtime.env` 的 `DEV_INITIAL_PASSWORD`。本地配置与凭据由 Git 忽略。
 
-- `Portal Core` 或 `node dev/local.mjs up-core` 只启动门户和所需的基础服务。
-- `node dev/local.mjs ps` 查看 Compose 服务。`node dev/local.mjs down` 停止开发环境并保留数据卷。
-- 完整启动需要拉取多个镜像并构建本地应用，请预留磁盘和内存。首次启动时间受网络和机器配置影响。
+| 检查 | 预期结果 |
+| --- | --- |
+| 容器状态 | 常驻服务为 `running`，有健康检查的服务就绪后为 `healthy`。一次性初始化服务执行成功后会以状态码 0 退出，可在 Docker 容器列表中查看 |
+| 核心门户 | 页面打开，Keycloak 登录后能看到若依菜单。尚未连接的组件入口会提示尚未配置 |
+| 完整工作台 | 在同一浏览器会话中打开五个组件。首次登录在 Keycloak 完成，随后从门户进入工作台时会自动建立组件会话 |
+| 组件功能 | 用测试数据单独验证任务、查询、搜索或看板。看板嵌入、资产采集和首页最近运行记录需要各自的配置 |
 
 默认从本仓库源码构建若依前后端和 SeaTunnel Web。SeaTunnel 引擎使用官方二进制包并在构建时安装 Kafka 连接器，DolphinScheduler、OpenMetadata 和 Doris 使用指定版本的镜像，Superset 在上游镜像上增加 OIDC 和 Doris 连接依赖。各组件的源码目录可用于阅读和单独开发，镜像切换方法见 [本地开发说明](dev/README.md)。
 
 Kafka 读取使用外部 Broker。连接测试需要填写工作台容器能访问的 Broker 地址和协议。表单和读取步骤见 [本地开发说明](dev/README.md#读取-kafka)。
+
+### 4. 排查与停止
+
+- 页面打不开时，从 `node dev/local.mjs ps` 找出还未就绪的服务。使用 `docker logs --tail 100 <容器名称>` 查看该服务的日志，先排查 Docker、端口冲突、镜像下载和初始化失败。
+- 若依能登录但组件打不开时，先确认已启动完整模式，再检查是否建立了统一身份会话、该账号是否有门户菜单权限和对应组件权限。
+- Kafka 提示连接失败时，检查 Broker 是否已经运行、SeaTunnel Web 容器能否解析 Broker 地址，以及 Broker 对客户端公布的地址在容器里是否可达。
+- 停止学习环境时运行 `node dev/local.mjs down`。数据卷会保留，下次仍可使用。各端口和独立配置项见 [本地开发说明](dev/README.md)。
+
+## 如何用它学习开源项目
+
+可以按「先体验一个组件，再跟一遍源码入口，再到上游复现」的顺序学习。每次只做一个小练习，用配置、运行日志、查询结果或页面行为判断是否成功。
+
+| 学习主题 | 建议做的小练习 | 从哪里读起 |
+| --- | --- | --- |
+| 若依的动态菜单与权限 | 选一个组件入口，追踪菜单树、权限字符串、工作台路由参数和获取入口的接口 | [门户菜单 SQL](RuoYi-Cloud/sql/data-portal-menu.sql) · [前端工作台页面](RuoYi-Cloud-Vue3/src/views/portal/workspace/index.vue) |
+| Keycloak 和 OIDC | 对比若依登录、组件原生 OIDC 和门户短期票据。记录退出门户前后的页面行为 | [Keycloak 文档](https://www.keycloak.org/documentation) · [门户认证说明](RuoYi-Cloud/deploy/portal/README.md) · [OpenSpec 设计](openspec/changes/unify-component-sessions/design.md) |
+| SeaTunnel 与 SeaTunnel Web | 先读懂一份 Source、Transform、Sink 配置。准备测试 Kafka 后，再对比工作台的消息预览和提交给引擎的读取任务 | [SeaTunnel 第一个任务](components/seatunnel/docs/zh/getting-started/locally/run-your-first-job.md) · [Kafka Source](https://seatunnel.apache.org/docs/3.1.0/connectors/source/Kafka/) · [SeaTunnel Web 上游](https://github.com/2351103450/seatunnel-web) |
+| DolphinScheduler | 创建一个最小的 Shell 任务，手动运行，记录任务依赖、运行实例和日志在哪里查看 | [上游文档源码](components/dolphinscheduler/docs/) |
+| Doris | 先在控制台执行 `SELECT 1`，再用一张测试表练习数据分布、聚合和执行计划 | [Doris 数据库连接与控制台](https://doris.apache.org/docs/3.x/db-connect/database-connect/) · [Doris 源码](components/doris/) |
+| Superset | 连一套测试数据库，从数据集创建一张图和一个看板，再查看角色和数据集权限 | [Superset 上游文档](components/superset/docs/) |
+| OpenMetadata | 确认测试数据服务配置后，运行一次采集并搜索表资产，再查看它的详情和已有血缘 | [OpenMetadata 文档](https://docs.open-metadata.org/) · [OpenMetadata 源码](components/openmetadata/) |
+
+想做一个贯通练习时，可以准备少量虚拟订单，用 SeaTunnel 同步到测试库，在 Doris 里练习查询，再用 Superset 制作统计图。最后独立练习 DolphinScheduler 的运行计划和 OpenMetadata 的资产采集。遇到组件行为与预期不同，先比对 [固定的上游版本](components/versions.json) 和上游文档，再查看本仓库的门户适配。
 
 ## 上游项目与第三方工具
 
