@@ -60,13 +60,12 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
             <div className="jy-dc-ui-title-name">
               <div
                 className="jy-dc-ui-title-name-content"
-                title="BaStreamingtch Data Sync Job"
+                title="流式同步"
               >
-                Streaming Data Sync Job
+                流式同步
               </div>
               <div className="jy-dc-ui-title-sub-name">
-                Build enterprise-grade data sync jobs in minutes with a fully
-                guided, white-screen configuration.
+                选择来源和目标配置同步任务，也可以直接读取 Kafka 消息。
               </div>
             </div>
           </div>
@@ -80,8 +79,8 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
               value={sourceType}
               onChange={handleSourceChange}
               dataSourceOptions={sourceOptions}
-              placeholder="SOURCE"
-              prefix="SOURCE："
+              placeholder="选择来源"
+              prefix="来源："
             />
 
             {!isKafkaSource && (
@@ -93,8 +92,8 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
                   value={targetType}
                   dataSourceOptions={generateDataSourceOptions()}
                   onChange={handleTargetChange}
-                  placeholder="SINK"
-                  prefix="SINK："
+                  placeholder="选择目标"
+                  prefix="目标："
                 />
               </>
             )}
@@ -105,7 +104,7 @@ const DataSyncHeader: React.FC<DataSyncHeaderProps> = ({
               disabled={isButtonDisabled}
               onClick={() => isKafkaSource ? setReadingKafka(true) : goDetail(undefined)}
             >
-              {isKafkaSource ? "读取 Kafka" : "START"}
+              {isKafkaSource ? "读取 Kafka" : "开始配置"}
             </Button>
             {!isKafkaSource && (
               <Button style={{ marginLeft: 8 }} onClick={() => setReadingKafka(true)}>读取 Kafka</Button>

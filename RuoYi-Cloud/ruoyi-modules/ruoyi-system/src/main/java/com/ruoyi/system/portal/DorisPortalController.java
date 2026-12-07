@@ -26,11 +26,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.util.UriComponentsBuilder;
 import com.ruoyi.common.core.constant.CacheConstants;
 import com.ruoyi.common.core.web.domain.AjaxResult;
 import com.ruoyi.common.redis.service.RedisService;
 import com.ruoyi.common.security.annotation.RequiresLogin;
-import com.ruoyi.common.security.annotation.RequiresPermissions;
 import com.ruoyi.common.security.utils.SecurityUtils;
 import com.ruoyi.system.api.model.LoginUser;
 
@@ -49,11 +49,13 @@ public class DorisPortalController
     private final Settings settings;
     private final RedisService redis;
     private final RestClient doris;
+    private final PortalService portal;
 
-    public DorisPortalController(Settings settings, RedisService redis)
+    public DorisPortalController(Settings settings, RedisService redis, PortalService portal)
     {
         this.settings = settings;
         this.redis = redis;
+        this.portal = portal;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build());
         factory.setReadTimeout(Duration.ofSeconds(6));
         this.doris = RestClient.builder().requestFactory(factory).build();
@@ -61,17 +63,18 @@ public class DorisPortalController
 
     @PostMapping("/ticket")
     @RequiresLogin
-    @RequiresPermissions("portal:entry:doris-console")
-    public ResponseEntity<AjaxResult> ticket()
+    public ResponseEntity<AjaxResult> ticket(@RequestParam(defaultValue = "doris-console") String target)
     {
         LoginUser user = SecurityUtils.getLoginUser();
-        if (!settings.enabled() || account(user) == null)
+        String path = portal.ticketPath(target, "doris");
+        if (!settings.enabled() || account(user, target) == null)
         {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore())
                     .body(AjaxResult.error("请使用统一身份登录，并确认账号已绑定 Doris"));
         }
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket, user.getToken(), 30L, TimeUnit.SECONDS);
+        redis.setCacheObject(TICKET_PREFIX + ticket, Map.of("portalToken", user.getToken(), "path", path, "target", target),
+                30L, TimeUnit.SECONDS);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
     }
@@ -89,12 +92,13 @@ public class DorisPortalController
         {
             return deny(HttpStatus.BAD_REQUEST);
         }
-        Object token = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        if (!(token instanceof String portalToken))
+        Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
+        if (!(payload instanceof Map<?, ?> binding) || !(binding.get("portalToken") instanceof String portalToken)
+                || !(binding.get("path") instanceof String path) || !(binding.get("target") instanceof String target))
         {
             return deny(HttpStatus.UNAUTHORIZED);
         }
-        Account account = account(portalUser(portalToken));
+        Account account = account(portalUser(portalToken), target);
         if (account == null)
         {
             return deny(HttpStatus.UNAUTHORIZED);
@@ -112,10 +116,13 @@ public class DorisPortalController
             if (nativeSession != null)
             {
                 String session = UUID.randomUUID().toString();
-                redis.setCacheObject(SESSION_PREFIX + session, portalToken + ":" + nativeSession,
+                redis.setCacheObject(SESSION_PREFIX + session,
+                        Map.of("portalToken", portalToken, "nativeSession", nativeSession, "target", target),
                         SESSION_DURATION.toHours(), TimeUnit.HOURS);
+                URI location = UriComponentsBuilder.fromPath("/portal/ready").queryParam("path", "{path}")
+                        .encode().buildAndExpand(path).toUri();
                 return ResponseEntity.status(HttpStatus.SEE_OTHER).cacheControl(CacheControl.noStore())
-                        .location(URI.create("/portal/ready"))
+                        .location(location)
                         .header(HttpHeaders.SET_COOKIE, cookie(PORTAL_COOKIE, session), cookie(DORIS_COOKIE, nativeSession))
                         .build();
             }
@@ -139,10 +146,12 @@ public class DorisPortalController
         }
         if (uuid(session) && uuid(nativeSession))
         {
-            String binding = redis.getCacheObject(SESSION_PREFIX + session);
-            if (binding != null && binding.endsWith(":" + nativeSession))
+            Object payload = redis.getCacheObject(SESSION_PREFIX + session);
+            if (payload instanceof Map<?, ?> binding && nativeSession.equals(binding.get("nativeSession"))
+                    && binding.get("portalToken") instanceof String portalToken
+                    && binding.get("target") instanceof String target)
             {
-                Account account = account(portalUser(binding.substring(0, binding.indexOf(':'))));
+                Account account = account(portalUser(portalToken), target);
                 if (account != null)
                 {
                     return ResponseEntity.noContent().cacheControl(CacheControl.noStore())
@@ -158,7 +167,7 @@ public class DorisPortalController
         return redis.getCacheObject(CacheConstants.LOGIN_TOKEN_KEY + token);
     }
 
-    private Account account(LoginUser user)
+    private Account account(LoginUser user, String target)
     {
         if (user == null || user.getUserid() == null || user.getToken() == null || !user.isIdentityProviderLogin())
         {
@@ -166,7 +175,7 @@ public class DorisPortalController
         }
         var permissions = user.getPermissions();
         if (!SecurityUtils.isAdmin(user.getUserid()) && (permissions == null
-                || !(permissions.contains("*:*:*") || permissions.contains("portal:entry:doris-console"))))
+                || !(permissions.contains("*:*:*") || permissions.contains("portal:entry:" + target))))
         {
             return null;
         }

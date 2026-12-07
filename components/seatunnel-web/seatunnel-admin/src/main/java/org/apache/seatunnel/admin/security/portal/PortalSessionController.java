@@ -60,12 +60,16 @@ class PortalSessionController {
         } catch (RestClientException error) {
             return response(HttpStatus.UNAUTHORIZED).build();
         }
-        String cookie = binding == null ? null : sessions.start(binding.userId(), request);
+        if (binding == null || binding.path() == null || !binding.path().startsWith("/")
+                || binding.path().startsWith("//") || binding.path().indexOf('\\') >= 0) {
+            return response(HttpStatus.UNAUTHORIZED).build();
+        }
+        String cookie = sessions.start(binding.userId(), request);
         if (cookie == null) {
             return response(HttpStatus.FORBIDDEN).build();
         }
         return response(HttpStatus.SEE_OTHER).header(HttpHeaders.SET_COOKIE, cookie)
-                .location(URI.create("/")).build();
+                .location(URI.create(binding.path())).build();
     }
 
     @GetMapping("/portal/session/check")
@@ -77,5 +81,5 @@ class PortalSessionController {
         return ResponseEntity.status(status).cacheControl(CacheControl.noStore());
     }
 
-    private record UserBinding(int userId) {}
+    private record UserBinding(int userId, String path) {}
 }

@@ -1,0 +1,42 @@
+/* DolphinScheduler keeps the project sidebar and the current page actions. */
+.n-layout-header:has(.tab-horizontal) {
+  display: none !important;
+}
+
+.n-layout-header:has(.tab-horizontal) + .n-layout {
+  top: 0 !important;
+}
+
+/* SeaTunnel Web's fixed pro-layout supplies two header elements and a spacer. */
+.ant-pro-layout .ant-pro-layout-container > .ant-layout-header,
+.ant-pro-layout .ant-layout-has-sider > aside.ant-pro-sider,
+.ant-pro-layout .ant-layout-has-sider > div:has(+ aside.ant-pro-sider) {
+  display: none !important;
+}
+
+.ant-pro-layout .ant-pro-layout-container {
+  width: 100% !important;
+  padding-inline-start: 0 !important;
+}
+
+/* Doris keeps the SQL editor and its local database browser. */
+.ant-layout-header:has(> .userSet) {
+  display: none !important;
+}
+
+.ant-layout-content.site-layout {
+  margin-top: 0 !important;
+}
+
+/* OpenMetadata retains the search and domain scope controls. */
+.ask-sidebar[data-testid="ask-sidebar"],
+aside.app-sidebar,
+.app-navbar-header [data-testid="sidebar-toggle"],
+.app-navbar-header .nav-bar-side-items {
+  display: none !important;
+}
+
+/* Superset's list and editor controls are outside its main navigation. */
+header.top:has([data-test="navbar-top"]) {
+  display: none !important;
+}

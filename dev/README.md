@@ -30,11 +30,13 @@ node dev/local.mjs down
 
 在门户使用 Keycloak 登录。本地账号为 `admin`，首次启动生成的密码保存在 `dev/.state/runtime.env` 的 `DEV_INITIAL_PASSWORD`，该目录由 Git 忽略。工作台的运行记录可通过 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE` 和 `DEV_SCHEDULER_TOKEN`，使用本地 DolphinScheduler 新建的项目和访问令牌。
 
-`Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。若依管理员通过 Keycloak 登录后，从「数据集成 → SeaTunnel Web」打开工作台。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。更新后首次访问前请重新完成一次若依统一登录。
+`Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。若依管理员通过 Keycloak 登录后，从「数据集成」下的数据源管理、批量同步或流式同步进入对应页面。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。
 
-通过 Keycloak 登录门户后，直接打开 DolphinScheduler、OpenMetadata、Superset、SeaTunnel Web 和 Doris 工作台，门户会自动建立组件会话。左侧「数据查询」在「数据资产」前。
+通过 Keycloak 登录门户后，从二级菜单直接打开对应的功能页，门户会自动建立组件会话。页签内收起组件原有的全局导航。通过组件原生地址直接访问时仍可使用完整布局。
 
-从「数据查询 → Doris 控制台」进入时，门户开发管理员的身份会绑定到独立的 Doris `portal_doris_admin` 账号。数据库操作继续由 Doris 授权。完整开发环境的 Doris 控制台代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接。
+在「工作流开发 → 项目管理」打开一个 DolphinScheduler 项目后，工作流定义、运行实例和任务实例使用当前浏览器页签记录的项目。需要预设时，可以在 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE`。
+
+从「数据查询 → SQL 查询」「集群信息」或「查询分析」进入时，门户开发管理员的身份会绑定到独立的 Doris `portal_doris_admin` 账号。数据库操作继续由 Doris 授权。完整开发环境的 Doris 控制台代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接。
 
 ### 读取 Kafka
 

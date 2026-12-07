@@ -25,9 +25,10 @@ public class PortalController
     }
 
     @GetMapping("/entry/{target}")
-    public AjaxResult entry(@PathVariable String target, @RequestParam(required = false) Long instance)
+    public AjaxResult entry(@PathVariable String target,
+            @RequestParam(required = false) String project, @RequestParam(required = false) Long instance)
     {
-        return AjaxResult.success(portal.entry(target, instance));
+        return AjaxResult.success(portal.entry(target, project, instance));
     }
 
     @GetMapping("/workflow/recent")

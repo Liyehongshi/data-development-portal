@@ -1,5 +1,15 @@
 log_format data_portal_metadata '$remote_addr [$time_local] $request_method $uri $status';
 
+map $http_sec_fetch_dest $portal_embed_link {
+    default '';
+    iframe '<link rel="stylesheet" href="/portal/embedded.css">';
+}
+
+map $http_sec_fetch_dest $portal_mode_script {
+    default '';
+    iframe '<script src="/portal/embedded-mode.js"></script>';
+}
+
 server {
     listen 8080;
     server_name _;
@@ -13,6 +23,17 @@ server {
 
     location = /portal/return.js {
         alias /usr/share/nginx/html/component-return.js;
+        default_type application/javascript;
+        add_header Cache-Control no-store;
+    }
+
+    location = /portal/embedded.css {
+        alias /usr/share/nginx/html/component-embedded.css;
+        default_type text/css;
+    }
+
+    location = /portal/embedded-mode.js {
+        alias /usr/share/nginx/html/openmetadata-embedded-mode.js;
         default_type application/javascript;
         add_header Cache-Control no-store;
     }
@@ -40,7 +61,9 @@ server {
         proxy_set_header Accept-Encoding "";
         proxy_set_header X-Forwarded-Proto $scheme;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
+        add_header Vary Sec-Fetch-Dest always;
+        sub_filter '<head>' '<head>$portal_mode_script';
+        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
         sub_filter_once on;
     }
 }
