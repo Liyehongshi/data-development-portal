@@ -30,14 +30,17 @@ server {
         proxy_hide_header Referrer-Policy;
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}"></script></head>';
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
         sub_filter_once on;
     }
 
     location / {
         proxy_pass ${PORTAL_OM_UPSTREAM};
         proxy_set_header Host $http_host;
+        proxy_set_header Accept-Encoding "";
         proxy_set_header X-Forwarded-Proto $scheme;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/assets/search?target=metadata-search"></script></head>';
+        sub_filter_once on;
     }
 }

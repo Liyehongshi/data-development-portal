@@ -4,6 +4,10 @@
     "tag": "3.1.0",
     "commit": "2d3983aad94a2df4505fffa48e54909abcc49a1a"
   },
+  "seatunnel-web": {
+    "repository": "https://github.com/2351103450/seatunnel-web.git",
+    "commit": "4471237977caeb2c5fd7709ffbd9f747fdb7c9cc"
+  },
   "dolphinscheduler": {
     "repository": "https://github.com/apache/dolphinscheduler.git",
     "tag": "3.4.3",

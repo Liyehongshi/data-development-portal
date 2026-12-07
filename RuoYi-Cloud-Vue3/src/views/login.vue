@@ -3,10 +3,13 @@
     <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
       <h3 class="title">{{ title }}</h3>
       <el-alert v-if="oidcError" :title="oidcError" type="error" :closable="false" class="oidc-error" />
+      <el-form-item v-if="oidcError && !oidc">
+        <el-button @click="initializeLogin">重试</el-button>
+      </el-form-item>
       <el-form-item v-if="oidc?.enabled" class="oidc-action">
         <el-button :type="oidc.required ? 'primary' : 'default'" size="large" style="width:100%" :loading="oidcLoading" @click="startOidc">统一身份登录</el-button>
       </el-form-item>
-      <el-form-item v-if="!oidc?.required" prop="username">
+      <el-form-item v-if="passwordLogin" prop="username">
         <el-input
           v-model="loginForm.username"
           type="text"
@@ -17,7 +20,7 @@
           <template #prefix><svg-icon icon-class="user" class="el-input__icon input-icon" /></template>
         </el-input>
       </el-form-item>
-      <el-form-item v-if="!oidc?.required" prop="password">
+      <el-form-item v-if="passwordLogin" prop="password">
         <el-input
           v-model="loginForm.password"
           type="password"
@@ -29,7 +32,7 @@
           <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
         </el-input>
       </el-form-item>
-      <el-form-item prop="code" v-if="captchaEnabled && !oidc?.required">
+      <el-form-item prop="code" v-if="captchaEnabled && passwordLogin">
         <el-input
           v-model="loginForm.code"
           size="large"
@@ -44,8 +47,8 @@
           <img :src="codeUrl" @click="getCode" class="login-code-img"/>
         </div>
       </el-form-item>
-      <el-checkbox v-if="!oidc?.required" v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
-      <el-form-item v-if="!oidc?.required" style="width:100%;">
+      <el-checkbox v-if="passwordLogin" v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
+      <el-form-item v-if="passwordLogin" style="width:100%;">
         <el-button
           :loading="loading"
           size="large"
@@ -107,6 +110,7 @@ const captchaEnabled = ref(true)
 const register = ref(false)
 const redirect = ref<string | undefined>(undefined)
 const oidc = ref<PortalOidc>()
+const passwordLogin = computed(() => oidc.value?.required === false)
 const oidcLoading = ref(false)
 const oidcError = ref('')
 
@@ -115,6 +119,7 @@ watch(route, (newRoute: any) => {
 }, { immediate: true })
 
 function handleLogin(): void {
+  if (!passwordLogin.value) return
   proxy.$refs.loginRef.validate((valid: boolean) => {
     if (valid) {
       loading.value = true
@@ -180,6 +185,7 @@ function startOidc() {
 }
 
 async function initializeLogin() {
+  oidcError.value = ''
   try {
     oidc.value = await getPortalOidc()
     if (route.query.oidc === 'complete') {
@@ -196,11 +202,11 @@ async function initializeLogin() {
     if (route.query.oidc === 'unmapped') oidcError.value = '该身份尚未关联门户账号，请联系管理员。'
     if (route.query.oidc === 'error') oidcError.value = '统一身份认证失败，请重新登录。'
   } catch {
-    if (route.query.oidc === 'complete') oidcError.value = '统一登录会话不可用，请重新登录。'
+    oidcError.value = route.query.oidc === 'complete' ? '统一登录会话不可用，请重新登录。' : '认证配置暂时不可用。'
   } finally {
     oidcLoading.value = false
   }
-  if (!oidc.value?.required) {
+  if (passwordLogin.value) {
     getCode()
     getCookie()
   }

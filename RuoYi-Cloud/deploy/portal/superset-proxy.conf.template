@@ -37,12 +37,9 @@ server {
         return 200 '<!doctype html><meta charset="utf-8"><title>Superset 已连接</title><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-complete="true"></script>';
     }
 
-    location ~ ^/login(?:/keycloak|/)?$ {
+    location ~ ^/login/?$ {
         default_type text/html;
-        if ($http_sec_fetch_dest = iframe) {
-            return 200 '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>连接 Superset</title><p>请点击门户页签上方的「连接组件会话」。</p></html>';
-        }
-        proxy_pass ${PORTAL_SUPERSET_UPSTREAM};
+        return 200 '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>连接 Superset</title><p>请从统一门户打开 Superset。</p><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-failed="true" data-require-session="true"></script></html>';
     }
 
     location / {

@@ -23,14 +23,15 @@ server {
         return 200 '<!doctype html><meta charset="utf-8"><title>DolphinScheduler</title><script defer src="/portal/start.js" data-login-path="/dolphinscheduler/oauth2/authorization/portal"></script>';
     }
 
-    location = /dolphinscheduler/ui/login {
+    location /dolphinscheduler/ui/ {
         proxy_pass ${PORTAL_DS_UPSTREAM};
         proxy_set_header Host $http_host;
         proxy_set_header Accept-Encoding "";
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_hide_header Referrer-Policy;
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}"></script></head>';
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="/workflow/projects?target=scheduler-projects"></script></head>';
         sub_filter_once on;
     }
 

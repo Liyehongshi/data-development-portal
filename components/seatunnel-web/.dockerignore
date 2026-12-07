@@ -1,0 +1,8 @@
+**/.git
+**/node_modules
+**/target
+**/dist
+**/.umi
+**/.umi-production
+docs/images
+jdbc-drivers/
