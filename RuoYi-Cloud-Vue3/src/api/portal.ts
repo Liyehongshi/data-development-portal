@@ -55,6 +55,16 @@ export async function getPortalEntry(target: string, instance?: string): Promise
   return result.data
 }
 
+export async function getComponentSessionTicket(target: 'seatunnel-home' | 'doris-console'): Promise<string> {
+  const component = target === 'seatunnel-home' ? 'seatunnel' : 'doris'
+  const result: Result<{ ticket: string }> = await request({
+    url: `/system/portal/${component}/ticket`,
+    method: 'post',
+    headers: { repeatSubmit: false }
+  })
+  return result.data.ticket
+}
+
 export async function getGuestToken(target: string): Promise<string> {
   const result: Result<{ token: string }> = await request({
     url: `/system/portal/report/${encodeURIComponent(target)}/guest-token`,

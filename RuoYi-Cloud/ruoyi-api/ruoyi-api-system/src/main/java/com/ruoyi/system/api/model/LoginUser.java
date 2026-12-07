@@ -53,6 +53,8 @@ public class LoginUser implements Serializable
      */
     private Set<String> roles;
 
+    private boolean identityProviderLogin;
+
     /**
      * 用户信息
      */
@@ -136,6 +138,16 @@ public class LoginUser implements Serializable
     public void setRoles(Set<String> roles)
     {
         this.roles = roles;
+    }
+
+    public boolean isIdentityProviderLogin()
+    {
+        return identityProviderLogin;
+    }
+
+    public void setIdentityProviderLogin(boolean identityProviderLogin)
+    {
+        this.identityProviderLogin = identityProviderLogin;
     }
 
     public SysUser getSysUser()

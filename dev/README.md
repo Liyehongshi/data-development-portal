@@ -25,9 +25,22 @@ node dev/local.mjs down
 | OpenMetadata | `http://127.0.0.1:18586` |
 | Superset | `http://127.0.0.1:18089` |
 | SeaTunnel 工作台及 REST | `http://127.0.0.1:15801` |
-| Doris FE | `127.0.0.1:19030` 使用 MySQL 协议，`http://127.0.0.1:18030` 使用 HTTP |
+| SeaTunnel Web 可视化工作台 | `http://127.0.0.1:15802` |
+| Doris FE | `127.0.0.1:19030` 使用 MySQL 协议，Web 控制台通过门户和 `http://127.0.0.1:18030` 的代理访问 |
 
 在门户使用 Keycloak 登录。本地账号为 `admin`，首次启动生成的密码保存在 `dev/.state/runtime.env` 的 `DEV_INITIAL_PASSWORD`，该目录由 Git 忽略。工作台的运行记录可通过 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE` 和 `DEV_SCHEDULER_TOKEN`，使用本地 DolphinScheduler 新建的项目和访问令牌。
+
+`Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。若依管理员通过 Keycloak 登录后，从「数据集成 → SeaTunnel Web」打开工作台。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。更新后首次访问前请重新完成一次若依统一登录。
+
+通过 Keycloak 登录门户后，直接打开 DolphinScheduler、OpenMetadata、Superset、SeaTunnel Web 和 Doris 工作台，门户会自动建立组件会话。左侧「数据查询」在「数据资产」前。
+
+从「数据查询 → Doris 控制台」进入时，门户开发管理员的身份会绑定到独立的 Doris `portal_doris_admin` 账号。数据库操作继续由 Doris 授权。完整开发环境的 Doris 控制台代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接。
+
+### 读取 Kafka
+
+在 SeaTunnel Web 的「数据源管理」选择「新增」，然后在「数据源类型」下拉列表中选择 Kafka。使用已有 Kafka 服务。开发环境的一键启动包含 SeaTunnel 的 Kafka 连接器，Broker 需要单独提供。填入容器能访问的地址，例如同一 Docker 网络中的 `kafka:9092`。多个地址用逗号分隔。连接协议默认为 PLAINTEXT，也可以选择 SSL。启用 SSL 时，Broker 证书需要受到 SeaTunnel Web 后端和 SeaTunnel 引擎各自的 Java 信任库信任。
+
+打开 Kafka 数据源的「读取消息」，或从「流式同步」的 SOURCE 下拉列表选择 Kafka，再点击「读取 Kafka」。选定 Topic 后，可以预览最多 20 条 UTF-8 消息。预览不提交消费位点。生成的 SeaTunnel 配置使用独立消费组，可从最早或最新可用位点读取，并输出到 SeaTunnel 控制台。工作台已内置 Kafka 客户端，默认开发镜像在构建时自动安装与引擎同版本的 Kafka 连接器。
 
 ## 从组件源码构建
 

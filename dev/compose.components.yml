@@ -21,6 +21,16 @@ services:
       PORTAL_METADATA_LOGIN_PATH: /portal/connect
       PORTAL_SUPERSET_ORIGIN: http://127.0.0.1:18089
       PORTAL_SUPERSET_LOGIN_PATH: /portal/connect
+      PORTAL_SEATUNNEL_ORIGIN: http://127.0.0.1:15802
+      PORTAL_SEATUNNEL_LOGIN_PATH: /portal/session
+      PORTAL_SEATUNNEL_SERVICE_KEY: ${DEV_SEATUNNEL_WEB_SERVICE_KEY:?Run the development launcher first}
+      PORTAL_DORIS_ORIGIN: ${DEV_DORIS_ORIGIN:-http://127.0.0.1:18030}
+      PORTAL_DORIS_LOGIN_PATH: /portal/session
+      PORTAL_DORIS_API_ORIGIN: http://doris-fe:8030
+      PORTAL_DORIS_PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_DORIS_SERVICE_KEY: ${DEV_DORIS_PORTAL_SERVICE_KEY:?Run the development launcher first}
+      SPRING_APPLICATION_JSON: >-
+        {"data-portal":{"seatunnel":{"users":{"1":1}},"doris":{"users":{"1":{"username":"portal_doris_admin","password":"${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}"}}}}}
 
   scheduler:
     image: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
@@ -71,12 +81,86 @@ services:
       timeout: 5s
       retries: 25
 
+  seatunnel-web-init:
+    image: mysql:8.0
+    entrypoint: [/bin/sh, -ec]
+    environment:
+      MYSQL_PWD: ${DEV_MYSQL_PASSWORD:?}
+      SEATUNNEL_DB_PASSWORD: ${DEV_SEATUNNEL_WEB_DB_PASSWORD:?Run the development launcher first}
+    command:
+      - |
+        case "$$SEATUNNEL_DB_PASSWORD" in
+          *[!0-9a-f]*) exit 1 ;;
+        esac
+        mysql -h mysql -u root --default-character-set=utf8mb4 < /schema.sql
+        mysql -h mysql -u root --default-character-set=utf8mb4 <<SQL
+        CREATE USER IF NOT EXISTS 'seatunnel_web'@'%' IDENTIFIED BY '$$SEATUNNEL_DB_PASSWORD';
+        GRANT ALL ON seatunnel_web.* TO 'seatunnel_web'@'%';
+        INSERT IGNORE INTO seatunnel_web.t_seatunnel_user (id, user_name, user_type, state)
+          VALUES (1, 'admin', 0, 1);
+        SQL
+        mysql -h mysql -u root --default-character-set=utf8mb4 --database=ry-cloud < /portal-menu.sql
+    volumes:
+      - ../components/seatunnel-web/seatunnel-admin/src/main/resources/sql/seatunnul_mysql.sql:/schema.sql:ro
+      - ../RuoYi-Cloud/sql/data-portal-menu.sql:/portal-menu.sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  seatunnel-web-api:
+    image: data-development-portal/seatunnel-web-api:local
+    build:
+      context: ../components/seatunnel-web
+      dockerfile: ../../dev/images/seatunnel-web-api.Dockerfile
+    environment:
+      SEATUNNEL_ENGINE_URL: http://seatunnel:8080
+      SEATUNNEL_WEB_JDBC_URL: jdbc:mysql://mysql:3306/seatunnel_web?sslMode=DISABLED&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      SEATUNNEL_WEB_DB_USER: seatunnel_web
+      SEATUNNEL_WEB_DB_PASSWORD: ${DEV_SEATUNNEL_WEB_DB_PASSWORD:?Run the development launcher first}
+      SEATUNNEL_PORTAL_ENABLED: 'true'
+      SEATUNNEL_PORTAL_ORIGIN: http://127.0.0.1:15173
+      SEATUNNEL_PORTAL_WORKBENCH_ORIGIN: http://127.0.0.1:15802
+      SEATUNNEL_PORTAL_EXCHANGE_URL: http://system:9201/portal/seatunnel/exchange
+      SEATUNNEL_PORTAL_SERVICE_KEY: ${DEV_SEATUNNEL_WEB_SERVICE_KEY:?Run the development launcher first}
+      JAVA_TOOL_OPTIONS: '-Xms128m -Xmx512m'
+    volumes:
+      - seatunnel-web-drivers:/app/jdbc-drivers
+      - seatunnel-web-logs:/app/logs
+    depends_on:
+      seatunnel-web-init:
+        condition: service_completed_successfully
+      seatunnel:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'exec bash -c "</dev/tcp/127.0.0.1/9527"']
+      interval: 5s
+      timeout: 3s
+      retries: 36
+
+  seatunnel-web:
+    image: data-development-portal/seatunnel-web-ui:local
+    build:
+      context: ../components/seatunnel-web/seatunnel-ui
+      dockerfile: ../../../dev/images/seatunnel-web-ui.Dockerfile
+    ports: ['127.0.0.1:15802:80']
+    volumes:
+      - ./images/seatunnel-web-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
+    depends_on:
+      seatunnel-web-api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   doris-fe:
     image: ${DEV_DORIS_FE_IMAGE:-apache/doris:fe-3.0.8}
     environment:
       FE_SERVERS: fe1:172.30.96.11:9010
       FE_ID: '1'
-    ports: ['127.0.0.1:19030:9030', '127.0.0.1:18030:8030']
+    ports: ['127.0.0.1:19030:9030']
     networks:
       default:
         ipv4_address: 172.30.96.11
@@ -107,6 +191,42 @@ services:
       interval: 10s
       timeout: 5s
       retries: 25
+
+  doris-portal-init:
+    image: ${DEV_DORIS_FE_IMAGE:-apache/doris:fe-3.0.8}
+    entrypoint: [/bin/bash, -ec]
+    environment:
+      MYSQL_PWD: ${DEV_DORIS_ROOT_PASSWORD:-}
+      DORIS_PORTAL_PASSWORD: ${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}
+    command:
+      - |
+        [[ "$$DORIS_PORTAL_PASSWORD" =~ ^[0-9a-f]{48,64}$$ ]]
+        mysql --protocol=TCP --host=doris-fe --port=9030 --user=root <<SQL
+        CREATE USER IF NOT EXISTS 'portal_doris_admin'@'%' IDENTIFIED BY '$$DORIS_PORTAL_PASSWORD';
+        GRANT 'admin' TO 'portal_doris_admin'@'%';
+        SQL
+    depends_on:
+      doris-fe:
+        condition: service_healthy
+
+  doris-proxy:
+    image: nginx:stable-alpine
+    depends_on:
+      doris-portal-init:
+        condition: service_completed_successfully
+      system:
+        condition: service_healthy
+    ports: ['127.0.0.1:18030:8080']
+    environment:
+      PORTAL_ORIGIN: http://127.0.0.1:15173
+      PORTAL_DORIS_UPSTREAM: http://doris-fe:8030
+      PORTAL_SYSTEM_UPSTREAM: http://system:9201
+      PORTAL_DORIS_SERVICE_KEY: ${DEV_DORIS_PORTAL_SERVICE_KEY:?Run the development launcher first}
+    volumes:
+      - ../RuoYi-Cloud/deploy/portal/doris-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
+      - ../RuoYi-Cloud/deploy/portal/doris-session.html:/usr/share/nginx/html/doris-session.html:ro
+      - ../RuoYi-Cloud/deploy/portal/doris-session.js:/usr/share/nginx/html/doris-session.js:ro
 
   metadata-db:
     image: docker.getcollate.io/openmetadata/postgresql:2.1.1
@@ -238,6 +358,8 @@ services:
       - ../RuoYi-Cloud/deploy/portal/component-return.js:/usr/share/nginx/html/component-return.js:ro
 
 volumes:
+  seatunnel-web-drivers:
+  seatunnel-web-logs:
   scheduler-local:
   doris-fe:
   doris-be:

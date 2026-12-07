@@ -145,6 +145,8 @@ services:
       PORTAL_METADATA_LOGIN_PATH: ${DEV_METADATA_LOGIN_PATH:-}
       PORTAL_SUPERSET_ORIGIN: ${DEV_SUPERSET_ORIGIN:-}
       PORTAL_SUPERSET_LOGIN_PATH: ${DEV_SUPERSET_LOGIN_PATH:-}
+      PORTAL_DORIS_ORIGIN: ${DEV_DORIS_ORIGIN:-}
+      PORTAL_DORIS_LOGIN_PATH: ${DEV_DORIS_LOGIN_PATH:-}
     volumes:
       - ../RuoYi-Cloud/deploy/portal/system-portal.yml:/portal/system-portal.yml:ro
     healthcheck:

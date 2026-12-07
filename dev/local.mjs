@@ -1,5 +1,5 @@
-import { randomBytes, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -23,11 +23,25 @@ function prepare() {
       DEV_SCHEDULER_OIDC_SECRET: secret(), DEV_METADATA_OIDC_SECRET: secret(),
       DEV_SUPERSET_OIDC_SECRET: secret(), DEV_INITIAL_PASSWORD: secret(),
       DEV_IDENTITY_SUBJECT: randomUUID(), DEV_SUPERSET_SECRET: secret(),
+      DEV_SEATUNNEL_WEB_DB_PASSWORD: secret(), DEV_SEATUNNEL_WEB_SERVICE_KEY: secret(),
+      DEV_DORIS_PORTAL_PASSWORD: secret(), DEV_DORIS_PORTAL_SERVICE_KEY: secret(),
     }
     writeFileSync(envFile, Object.entries(local).map(([key, value]) => `${key}=${value}`).join('\n') + '\n', { flag: 'wx' })
   }
+  const local = Object.fromEntries(readFileSync(envFile, 'utf8').trim().split(/\r?\n/).map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+  for (const [name, purpose] of Object.entries({
+    DEV_SEATUNNEL_WEB_DB_PASSWORD: 'seatunnel-web database',
+    DEV_SEATUNNEL_WEB_SERVICE_KEY: 'seatunnel-web portal session',
+    DEV_DORIS_PORTAL_PASSWORD: 'doris portal database account',
+    DEV_DORIS_PORTAL_SERVICE_KEY: 'doris portal proxy',
+  })) {
+    if (!local[name]) {
+      const secret = createHmac('sha256', local.DEV_MYSQL_PASSWORD).update(purpose).digest('hex')
+      appendFileSync(envFile, `\n${name}=${secret}\n`)
+      local[name] = secret
+    }
+  }
   if (!existsSync(realmFile)) {
-    const local = Object.fromEntries(readFileSync(envFile, 'utf8').trim().split(/\r?\n/).map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
     const client = (clientId, secret, redirectUri) => ({
       clientId, secret, enabled: true, protocol: 'openid-connect', publicClient: false,
       standardFlowEnabled: true, directAccessGrantsEnabled: false, redirectUris: [redirectUri],

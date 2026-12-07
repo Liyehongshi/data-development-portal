@@ -20,11 +20,11 @@ TALISMAN_CONFIG["content_security_policy"]["frame-ancestors"] = ["'self'", os.en
 
 OIDC_ISSUER = os.environ.get("PORTAL_SUPERSET_OIDC_ISSUER", "").rstrip("/")
 if OIDC_ISSUER:
-    from flask import redirect, request
+    from flask import g, request
     from flask_appbuilder import expose
     from flask_appbuilder.security.manager import AUTH_OAUTH
     from flask_appbuilder.security.views import AuthOAuthView
-    from flask_login import current_user
+    from flask_login import current_user, logout_user
     from superset.security import SupersetSecurityManager
 
     AUTH_TYPE = AUTH_OAUTH
@@ -60,7 +60,8 @@ if OIDC_ISSUER:
         @expose("/login/<provider>")
         def login(self, provider=None):
             if provider == "keycloak" and current_user.is_authenticated and request.args.get("next") == "/portal/connected":
-                return redirect("/portal/connected")
+                logout_user()
+                g.user = current_user
             return super().login(provider)
 
     class PortalSecurityManager(SupersetSecurityManager):

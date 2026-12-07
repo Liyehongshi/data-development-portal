@@ -1,0 +1,98 @@
+log_format data_portal_doris '$remote_addr [$time_local] $request_method $uri $status';
+
+server {
+    listen 8080;
+    server_name _;
+    absolute_redirect off;
+    access_log /var/log/nginx/access.log data_portal_doris;
+    add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
+
+    resolver 127.0.0.11 valid=15s;
+    set $doris ${PORTAL_DORIS_UPSTREAM};
+    set $system ${PORTAL_SYSTEM_UPSTREAM};
+
+    location = /portal/return.js {
+        alias /usr/share/nginx/html/component-return.js;
+        default_type application/javascript;
+    }
+
+    location = /portal/session {
+        proxy_set_header X-Doris-Portal-Service-Key ${PORTAL_DORIS_SERVICE_KEY};
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_intercept_errors on;
+        error_page 400 401 403 502 = @ticket_failed;
+        proxy_redirect off;
+        proxy_pass $system/portal/doris/session;
+    }
+
+    location @ticket_failed {
+        default_type text/html;
+        return 401 '<!doctype html><meta charset="utf-8"><p>Doris 会话暂时不可用，请在门户重试。</p><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-require-session="true"></script>';
+    }
+
+    location = /portal/ready {
+        auth_request /_portal_doris_session;
+        error_page 401 = @portal_login;
+        alias /usr/share/nginx/html/doris-session.html;
+        default_type text/html;
+    }
+
+    location = /portal/doris-session.js {
+        alias /usr/share/nginx/html/doris-session.js;
+        default_type application/javascript;
+    }
+
+    location = /portal/session/account {
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "PORTAL_DORIS_SESSION=$cookie_PORTAL_DORIS_SESSION; PALO_SESSION_ID=$cookie_PALO_SESSION_ID";
+        proxy_set_header X-Doris-Portal-Service-Key ${PORTAL_DORIS_SERVICE_KEY};
+        proxy_pass $system/portal/doris/session/check;
+    }
+
+    location = /_portal_doris_session {
+        internal;
+        proxy_method GET;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "PORTAL_DORIS_SESSION=$cookie_PORTAL_DORIS_SESSION; PALO_SESSION_ID=$cookie_PALO_SESSION_ID";
+        proxy_set_header X-Doris-Portal-Service-Key ${PORTAL_DORIS_SERVICE_KEY};
+        proxy_pass $system/portal/doris/session/check;
+    }
+
+    location = /rest/v1/login {
+        return 404;
+    }
+
+    location /rest/ {
+        auth_request /_portal_doris_session;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "PALO_SESSION_ID=$cookie_PALO_SESSION_ID";
+        proxy_pass $doris;
+    }
+
+    location = /login {
+        error_page 401 = @portal_login;
+        return 401;
+    }
+
+    location / {
+        auth_request /_portal_doris_session;
+        error_page 401 = @portal_login;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "PALO_SESSION_ID=$cookie_PALO_SESSION_ID";
+        proxy_set_header Accept-Encoding "";
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}"></script></head>';
+        sub_filter_once on;
+        proxy_pass $doris;
+    }
+
+    location @portal_login {
+        default_type text/html;
+        if ($http_sec_fetch_dest = iframe) {
+            return 401 '<!doctype html><meta charset="utf-8"><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-require-session="true"></script>';
+        }
+        return 302 ${PORTAL_ORIGIN}/query/doris?target=doris-console;
+    }
+}

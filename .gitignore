@@ -3,6 +3,7 @@
 /.idea/
 /dev/.state/
 /dev/.env.local
+/components/seatunnel-web/jdbc-drivers/
 /components/doris/docker/runtime/fe/resource/*/apache-doris-*-bin-*/
 /components/doris/docker/runtime/be/resource/*/apache-doris-*-bin-*/
 **/local-instances/

@@ -10,4 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && printf '%s  %s\n' "$digest" "$archive" | sha512sum --check \
     && tar -xzf "$archive" --strip-components=1 \
     && rm "$archive" "${archive}.sha512"
+RUN cp config/plugin_config /tmp/portal-plugin-config \
+    && printf '%s\n' connector-kafka > config/plugin_config \
+    && bash bin/install-plugin.sh "$SEATUNNEL_VERSION" \
+    && mv /tmp/portal-plugin-config config/plugin_config
 CMD ["bash", "bin/seatunnel-cluster.sh"]

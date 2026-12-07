@@ -71,7 +71,9 @@ public class SysLoginService
 
     public LoginUser loginFromIdentityProvider(String username)
     {
-        return completeLogin(loadActiveUser(username));
+        LoginUser user = completeLogin(loadActiveUser(username));
+        user.setIdentityProviderLogin(true);
+        return user;
     }
 
     private LoginUser loadActiveUser(String username)

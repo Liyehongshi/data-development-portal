@@ -11,6 +11,10 @@ data-portal:
       login-path: ${PORTAL_SUPERSET_LOGIN_PATH:}
     seatunnel:
       origin: ${PORTAL_SEATUNNEL_ORIGIN:}
+      login-path: ${PORTAL_SEATUNNEL_LOGIN_PATH:}
+    doris:
+      origin: ${PORTAL_DORIS_ORIGIN:}
+      login-path: ${PORTAL_DORIS_LOGIN_PATH:}
   targets:
     scheduler-projects:
       workspace: scheduler
@@ -42,6 +46,9 @@ data-portal:
     seatunnel-home:
       workspace: seatunnel
       path: /
+    doris-console:
+      workspace: doris
+      path: /
   scheduler:
     api-url: ${PORTAL_SCHEDULER_API_URL:}
     project-code: ${PORTAL_SCHEDULER_PROJECT_CODE:}
@@ -50,3 +57,10 @@ data-portal:
     api-url: ${PORTAL_SUPERSET_API_URL:}
     username: ${PORTAL_SUPERSET_SERVICE_USERNAME:}
     password: ${PORTAL_SUPERSET_SERVICE_PASSWORD:}
+  seatunnel:
+    service-key: ${PORTAL_SEATUNNEL_SERVICE_KEY:}
+  doris:
+    api-origin: ${PORTAL_DORIS_API_ORIGIN:}
+    browser-origin: ${PORTAL_DORIS_ORIGIN:}
+    portal-origin: ${PORTAL_DORIS_PORTAL_ORIGIN:}
+    service-key: ${PORTAL_DORIS_SERVICE_KEY:}
