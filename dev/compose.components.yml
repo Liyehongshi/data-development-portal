@@ -60,6 +60,7 @@ services:
 
   seatunnel:
     image: ${DEV_SEATUNNEL_IMAGE:-data-development-portal/seatunnel-dev:3.1.0}
+    init: true
     command: [bash, bin/seatunnel-cluster.sh]
     environment:
       JAVA_TOOL_OPTIONS: '-Xms128m -Xmx768m'
