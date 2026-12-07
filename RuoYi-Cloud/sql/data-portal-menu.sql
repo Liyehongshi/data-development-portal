@@ -1,4 +1,5 @@
 -- Run against the RuoYi system database. Preserve edits made in menu management.
+SET NAMES utf8mb4;
 START TRANSACTION;
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query,
