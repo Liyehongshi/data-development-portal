@@ -5,7 +5,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { catalog, menuUrl } from './portal-catalog.mjs'
 
-const { targets, workspaces } = catalog
+const { groups, targets, workspaces } = catalog
+const primaryTargets = groups.slice().sort((a, b) => a.order - b.order)
+  .map(group => Object.values(workspaces).find(workspace => targets[workspace.default].menu.parent === group.id).default)
+const navigation = {
+  scheduler: '.tab-horizontal .n-menu',
+  seatunnel: 'aside.ant-pro-sider',
+  doris: '.ant-layout-header:has(> .userSet)',
+  metadata: '[data-testid="ask-sidebar"]',
+  superset: 'header.top:has([data-test="navbar-top"])'
+}
 const commonFiles = ['component-return.js', 'component-embedded.css', 'component-embed-check.js', 'portal-target-routes.js']
 const requiredFiles = workspace => [...commonFiles, ...workspace.proxyFiles].map(file => `/usr/share/nginx/html/${file}`)
 
@@ -128,7 +137,7 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
   for (const target of requested) {
     if (!targets[target] || targets[target].legacy) throw new Error(`不可验收的入口 ${target}`)
   }
-  const names = requested.length ? requested : Object.keys(targets).filter(name => !targets[name].legacy)
+  const names = requested.length ? requested : primaryTargets
   const browser = await chromium.launch({
     channel: process.env.DEV_VERIFY_BROWSER || (process.platform === 'win32' ? 'msedge' : undefined)
   })
@@ -141,7 +150,10 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
   let project
   try {
     page.setDefaultTimeout(45000)
-    await page.addInitScript(() => {
+    await page.addInitScript(metadataOrigin => {
+      if (window.parent !== window && location.origin === metadataOrigin) {
+        sessionStorage.setItem('omAppMode', JSON.stringify({ personaAppMode: null, mode: 'default', source: 'manual' }))
+      }
       window.addEventListener('message', event => {
         if (event.data?.type === 'data-portal:embed-check') {
           const frame = document.querySelector('iframe.workspace-frame')
@@ -150,9 +162,16 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
           }
         }
       })
-    })
+    }, origins.metadata)
     await authenticate(page, portal, realmFile)
     console.log('门户统一登录通过')
+    const sidebar = page.locator('.sidebar-container')
+    for (const group of groups) {
+      const title = sidebar.getByText(group.title, { exact: true })
+      await title.waitFor({ state: 'visible' })
+      assert.equal(await title.locator('xpath=ancestor::*[contains(@class,"el-sub-menu__title")]').count(), 0,
+        `${group.title}: 应作为一级入口直接打开`)
+    }
     const cookies = await context.cookies(portal)
     const token = cookies.find(cookie => cookie.name === 'Admin-Token')?.value
     assert(token, '缺少门户会话')
@@ -172,10 +191,15 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
       const payload = JSON.parse(curl(entryRequest.href, ['-b', cookieJar, '-K', requestConfig]))
       assert.equal(payload.code, 200, `${name}: 入口接口返回业务错误`)
       assert.equal(payload.data?.mode, 'frame', `${name}: 入口尚未配置`)
-      await page.evaluate(next => {
-        window.portalVerifyEmbed = undefined
-        void document.querySelector('#app').__vue_app__.config.globalProperties.$router.push(next)
-      }, url.pathname + url.search)
+      await page.evaluate(() => { window.portalVerifyEmbed = undefined })
+      if (primaryTargets.includes(name)) {
+        const group = groups.find(group => group.id === targets[name].menu.parent)
+        await sidebar.getByText(group.title, { exact: true }).click({ noWaitAfter: true })
+      } else {
+        await page.evaluate(next => {
+          void document.querySelector('#app').__vue_app__.config.globalProperties.$router.push(next)
+        }, url.pathname + url.search)
+      }
       await page.waitForURL(current => current.pathname === url.pathname, { timeout: 60000 })
       const expected = new URL(payload.data.url).pathname.replace(/\/$/, '')
       const targetOrigin = origins[workspace]
@@ -201,13 +225,39 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
           if (Array.isArray(embed)) {
             assert.deepEqual(embed, [], `${name}: 嵌入外壳结构不匹配`)
             assert.equal(await frame.locator('input[type=password]:visible').count(), 0, name + ': 落到登录页')
+            const left = await frame.locator(navigation[workspace]).first().evaluate(node => node.getBoundingClientRect().left)
+            assert(left >= 0 && left <= 24, `${name}: 导航未位于左侧（${left}px）`)
+            if (workspace === 'scheduler') {
+              const controls = await frame.locator('.tab-horizontal > :last-child > .n-button:visible')
+                .evaluateAll(buttons => buttons.map(button => {
+                  const { x, y, height } = button.getBoundingClientRect()
+                  return { x, y, height }
+                }))
+              const aligned = controls.every((control, index) =>
+                control.height <= 40 && Math.abs(control.x - controls[0].x) < 1 &&
+                (!index || control.y >= controls[index - 1].y + controls[index - 1].height))
+              assert(controls.length > 0 && aligned, `${name}: 设置区布局异常（${JSON.stringify(controls)}）`)
+            }
+            if (workspace === 'metadata') {
+              const mode = await frame.evaluate(() => JSON.parse(sessionStorage.getItem('omAppMode')).mode)
+              assert.equal(mode, 'ai', 'OpenMetadata 必须使用 AI 模式')
+              const switchers = frame.locator('[data-testid="app-mode-switcher-trigger"], [data-testid="app-mode-switcher-card"], [data-testid="interface-mode-option-classic"]')
+              assert.equal(await switchers.filter({ visible: true }).count(), 0, 'OpenMetadata 仍显示模式切换')
+              await frame.getByTestId('ask-ai-user-menu-trigger').filter({ visible: true }).first().waitFor()
+              await frame.getByTestId('ai-inbox-icon-btn').filter({ visible: true }).first().waitFor()
+            }
             console.log(`${name} → ${expected}`)
             return
           }
         }
         await new Promise(resolve => setTimeout(resolve, 250))
       }
-      throw new Error(`${name}: 未进入目标页面或嵌入自检未返回`)
+      const frames = page.frames().slice(1).map(frame => {
+        const url = new URL(frame.url())
+        return url.protocol === 'about:' ? url.href : url.origin + url.pathname
+      })
+      const embed = await page.evaluate(() => window.portalVerifyEmbed)
+      throw new Error(`${name}: 未进入目标页面或嵌入自检未返回（页面 ${frames.join(', ') || '无'}；自检 ${JSON.stringify(embed) ?? '无'}）`)
     }
 
     if (names.some(name => targets[name].path?.includes('{project}'))) {

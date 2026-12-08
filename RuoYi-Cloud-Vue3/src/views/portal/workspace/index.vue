@@ -254,14 +254,11 @@ onUnmounted(() => {
 
 <template>
   <section class="app-container workspace" v-loading="loading">
-    <header class="workspace-header">
-      <h1>{{ route.meta.title }}</h1>
-      <div v-if="entry?.url" class="workspace-actions">
-        <el-button v-if="frameReady" tag="a" :href="choosingProject ? entry.projectPicker : entry.url"
-          target="_blank" rel="noopener noreferrer">打开原生工作台</el-button>
-        <el-button v-if="entry.projectPicker && frameReady && !choosingProject" @click="chooseProject()">切换项目</el-button>
-        <el-button @click="refreshFrame">刷新页面</el-button>
-      </div>
+    <header v-if="entry?.url && frameReady" class="workspace-header">
+      <el-button tag="a" :href="choosingProject ? entry.projectPicker : entry.url"
+        target="_blank" rel="noopener noreferrer">打开原生工作台</el-button>
+      <el-button v-if="entry.projectPicker && !choosingProject" @click="chooseProject()">切换项目</el-button>
+      <el-button @click="refreshFrame">刷新页面</el-button>
     </header>
     <el-result v-if="failed" icon="warning" title="工作台暂时不可用" sub-title="请检查当前账号的权限和组件配置。">
       <template #extra><el-button type="primary" @click="load">重试</el-button></template>
@@ -281,8 +278,7 @@ onUnmounted(() => {
 
 <style scoped>
 .workspace { min-height: 360px; }
-.workspace-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-.workspace-header h1 { font-size: 18px; margin: 0; }
+.workspace-header { display: flex; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
 .project-hint { margin-bottom: 12px; }
 .workspace-frame, .report-host { display: block; width: 100%; min-height: 560px; height: calc(100dvh - 166px); border: 1px solid var(--el-border-color); border-radius: 6px; background: var(--el-bg-color); }
 .report-host :deep(iframe) { width: 100%; height: 100%; border: 0; }

@@ -17,13 +17,13 @@
 | 数据资产 | 资产搜索、全局血缘。门户内使用 OpenMetadata AI 模式 |
 | 分析报表 | 看板管理。单个看板可按需配置嵌入 |
 
-先在门户完成一次 Keycloak 登录，再从二级菜单直达对应的组件页面。门户页签收起组件的全局导航，保留当前功能的项目侧栏、搜索、表格和编辑操作。DolphinScheduler、OpenMetadata 和 Superset 复用现有 OIDC 会话，SeaTunnel Web 和 Doris 通过门户短期票据建立组件会话。若依控制入口权限，各组件按自身角色和绑定账号授权业务操作。
+先在门户完成一次 Keycloak 登录，再从左侧一级菜单打开组件工作台。DolphinScheduler、OpenMetadata 和 Superset 复用现有 OIDC 会话，SeaTunnel Web 和 Doris 通过门户短期票据建立组件会话。若依控制入口权限，各组件按自身角色和绑定账号授权业务操作。
 
-默认显示 10 个入口。通过「打开原生工作台」使用组件完整导航，也可以在 `dev/.env.local` 设置 `DEV_PORTAL_MENU_PROFILE=full` 后重新启动，显示扩展菜单。生产授权按任务分配，隐藏菜单只影响显示。[授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
+门户左侧提供五个组件一级入口。数据集成对应 SeaTunnel Web，工作流开发对应 DolphinScheduler，数据查询对应 Doris，数据资产对应 OpenMetadata，分析报表对应 Superset。进入后使用组件左栏切换功能。OpenMetadata 在门户中固定为 AI 模式。 [授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
 
-工作流定义、实例、定时等页面使用当前浏览器页签选中的项目。还没有项目或所选项目已经失效时，入口会显示项目列表。选中项目后会继续打开当前功能。
+工作流开发打开项目列表。选中项目后可从 DolphinScheduler 左栏进入工作流定义、实例和定时管理。已有工作流深链接在缺少项目或项目失效时仍会引导用户选择项目。
 
-门户内的 OpenMetadata 固定使用 AI 模式。资产和血缘来自实际采集，质量页需要已有规则和执行结果，上下文内容由用户维护。通过原生工作台的「连接」或扩展菜单的「连接与采集」登记数据服务。 [OpenMetadata 页面对应关系](dev/README.md#openmetadata)
+资产和血缘来自实际采集，质量页需要已有规则和执行结果，上下文内容由用户维护。通过 OpenMetadata 左侧导航的「连接」登记数据服务。 [OpenMetadata 页面对应关系](dev/README.md#openmetadata)
 
 ## 组件如何配合
 

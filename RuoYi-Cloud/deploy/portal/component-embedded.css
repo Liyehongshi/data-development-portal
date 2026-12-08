@@ -1,42 +1,188 @@
-/* DolphinScheduler keeps the project sidebar and the current page actions. */
+:root {
+  --portal-component-nav: clamp(128px, 17vw, 188px);
+  --portal-scheduler-nav: max(148px, var(--portal-component-nav));
+}
+
+/* Keep the native click handlers and project sidebar. */
 .n-layout-header:has(.tab-horizontal) {
-  display: none !important;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--portal-scheduler-nav);
+  height: 100% !important;
+  overflow-y: auto;
+  z-index: 2;
+  border-inline-end: 1px solid var(--n-border-color, #eee);
 }
 
 .n-layout-header:has(.tab-horizontal) + .n-layout {
-  top: 0 !important;
+  inset: 0 0 0 var(--portal-scheduler-nav) !important;
 }
 
-/* SeaTunnel Web's fixed pro-layout supplies two header elements and a spacer. */
+.tab-horizontal.tab-horizontal {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  box-sizing: border-box;
+  padding: 8px;
+}
+
+.tab-horizontal > :first-child,
+.tab-horizontal > :last-child > :first-child {
+  display: none !important;
+}
+
+.tab-horizontal > div:has(> .n-menu) {
+  margin: 0 !important;
+}
+
+.tab-horizontal .n-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-horizontal .n-menu-item-content {
+  padding-inline: 12px !important;
+}
+
+.n-layout-header .tab-horizontal > :last-child {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--n-border-color, #eee);
+}
+
+.n-layout-header .tab-horizontal > :last-child > .n-button {
+  justify-content: flex-start;
+  height: 32px;
+  margin-inline: 0;
+  padding-inline: 8px;
+}
+
+/* SeaTunnel Web already renders its complete menu in the native sider. */
 .ant-pro-layout .ant-pro-layout-container > .ant-layout-header,
-.ant-pro-layout .ant-layout-has-sider > aside.ant-pro-sider,
-.ant-pro-layout .ant-layout-has-sider > div:has(+ aside.ant-pro-sider) {
+.ant-pro-layout .ant-pro-sider-logo {
   display: none !important;
 }
 
-.ant-pro-layout .ant-pro-layout-container {
-  width: 100% !important;
-  padding-inline-start: 0 !important;
-}
-
-/* Doris keeps the SQL editor and its local database browser. */
+/* The Doris menu measures available width in horizontal mode.
+   Keep enough measurement space for all items inside the clipped side rail. */
 .ant-layout-header:has(> .userSet) {
+  inset: 0 auto 0 0;
+  width: var(--portal-component-nav) !important;
+  height: 100%;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  border-inline-end: 1px solid #eee;
+}
+
+.ant-layout-header:has(> .userSet) > :first-child {
   display: none !important;
+}
+
+.ant-layout-header:has(> .userSet) > .userSet {
+  order: 1;
+  align-self: flex-start;
+  line-height: 36px;
+  margin-block-start: 12px;
+}
+
+.ant-layout-header:has(> .userSet) > .ant-menu {
+  display: flex;
+  flex-direction: column;
+  width: max(1100px, 100vw);
+  border-block-end: 0;
+}
+
+.ant-layout-header:has(> .userSet) > .ant-menu > li {
+  width: calc(var(--portal-component-nav) - 16px);
+  padding-inline: 12px;
+  margin: 0;
+  line-height: 40px;
 }
 
 .ant-layout-content.site-layout {
-  margin-top: 0 !important;
+  margin: 0 0 0 var(--portal-component-nav) !important;
 }
 
-/* OpenMetadata retains the search and domain scope controls. */
-.ask-sidebar[data-testid="ask-sidebar"],
-aside.app-sidebar,
-.app-navbar-header [data-testid="sidebar-toggle"],
-.app-navbar-header .nav-bar-side-items {
+/* Hide the sidebar brand slot, including deployments with custom branding. */
+.ask-sidebar .ask-main-panel__header-brand,
+.ask-sidebar .ask-rail__header-top > :not(.ask-rail__expand-btn),
+.ask-sidebar [data-testid="ask-logo-btn"],
+aside.app-sidebar > .logo-container,
+#openmetadata_logo {
   display: none !important;
 }
 
-/* Superset's list and editor controls are outside its main navigation. */
+/* The embedded workspace always starts in AI mode. */
+div:has(> [data-testid="app-mode-switcher-trigger"]),
+[data-testid="app-mode-switcher-trigger"],
+[data-testid="app-mode-switcher-card"],
+[role="dialog"]:has([data-testid="app-mode-switcher-card"]),
+div:has(> [data-testid="interface-mode-option-ai"]):has([data-testid="interface-mode-option-classic"]),
+[data-testid="ask-user-card"] :is(hr, [role="separator"]):has(+ div > [data-testid="app-mode-switcher-trigger"]) {
+  display: none !important;
+}
+
+.ask-sidebar .ask-main-panel__header {
+  justify-content: flex-end;
+  height: 32px;
+}
+
+.ask-sidebar .ask-main-panel__collapse-btn {
+  opacity: 1;
+}
+
+/* Superset's own navigation retains menus, dropdowns and permissions. */
+body:has(header.top [data-test="navbar-top"]) {
+  padding-inline-start: var(--portal-component-nav);
+}
+
 header.top:has([data-test="navbar-top"]) {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--portal-component-nav);
+  height: 100% !important;
+  padding: 8px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--ant-color-border-secondary, #eee);
+  z-index: 10;
+}
+
+header.top:has([data-test="navbar-top"]) > .ant-row,
+header.top:has([data-test="navbar-top"]) > .ant-row > .ant-col,
+header.top [data-test="navbar-top"] {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-width: 100%;
+}
+
+header.top :is(.navbar-brand, [id="brand-tooltip"]),
+header.top .ant-col:has(> [data-test="navbar-top"]) > :not([data-test="navbar-top"]) {
   display: none !important;
+}
+
+header.top [data-test="navbar-top"] > li,
+header.top .ant-col:not(:has([data-test="navbar-top"])) .ant-menu > li {
+  min-height: 40px;
+  line-height: 40px;
+}
+
+header.top .ant-col:not(:has([data-test="navbar-top"])) > div,
+header.top .ant-col:not(:has([data-test="navbar-top"])) .ant-menu {
+  align-items: flex-start;
+  flex-direction: column;
+  height: auto;
+}
+
+header.top .ant-col:not(:has([data-test="navbar-top"])) > div > a[target="_blank"],
+header.top .ant-col:not(:has([data-test="navbar-top"])) > div > a[target="_blank"] + span {
+  display: none;
 }

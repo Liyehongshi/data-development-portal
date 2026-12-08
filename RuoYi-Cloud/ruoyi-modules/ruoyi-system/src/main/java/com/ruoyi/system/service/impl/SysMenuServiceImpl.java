@@ -186,7 +186,9 @@ public class SysMenuServiceImpl implements ISysMenuService
             List<SysMenu> cMenus = menu.getChildren();
             if (StringUtils.isNotEmpty(cMenus) && UserConstants.TYPE_DIR.equals(menu.getMenuType()))
             {
-                router.setAlwaysShow(true);
+                boolean portalWorkspace = cMenus.stream()
+                        .allMatch(child -> "portal/workspace/index".equals(child.getComponent()));
+                router.setAlwaysShow(!portalWorkspace);
                 router.setRedirect("noRedirect");
                 router.setChildren(buildMenus(cMenus));
             }

@@ -39,12 +39,9 @@ services:
     entrypoint: [/bin/sh, -ec]
     environment:
       MYSQL_PWD: ${DEV_MYSQL_PASSWORD:?}
-      PORTAL_MENU_PROFILE: ${DEV_PORTAL_MENU_PROFILE:-compact}
     command:
       - |
-        case "$$PORTAL_MENU_PROFILE" in compact|full) ;; *) exit 1 ;; esac
-        { printf "SET @portal_menu_profile = '%s';\n" "$$PORTAL_MENU_PROFILE"; cat /portal-menu.sql; } |
-          mysql -h mysql -u root --default-character-set=utf8mb4 --database=ry-cloud
+        mysql -h mysql -u root --default-character-set=utf8mb4 --database=ry-cloud < /portal-menu.sql
     volumes:
       - ../RuoYi-Cloud/sql/data-portal-menu.sql:/portal-menu.sql:ro
     depends_on:

@@ -32,9 +32,9 @@ node dev/local.mjs down
 
 `Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。若依管理员通过 Keycloak 登录后，从「数据集成」下的数据源管理、批量同步或流式同步进入对应页面。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。
 
-通过 Keycloak 登录门户后，从二级菜单直接打开对应的功能页，门户会自动建立组件会话。页签内收起组件原有的全局导航。通过组件原生地址直接访问时仍可使用完整布局。
+通过 Keycloak 登录门户后，从一级菜单打开对应站点，门户会自动建立组件会话。页签内使用站点左栏切换页面。通过组件原生地址直接访问时仍可使用完整布局。
 
-默认菜单显示 10 个常用入口。使用页签中的「打开原生工作台」访问其他功能。需要在门户显示扩展菜单时，在 `dev/.env.local` 设置 `DEV_PORTAL_MENU_PROFILE=full` 后重新运行一键启动。
+门户左侧提供五个组件一级入口。各工作台在左侧保留站点导航，并隐藏重复的品牌和部分展示元素。旧链接仍按已有权限访问。
 
 `node dev/local.mjs verify --files` 检查代理文件。安装开发验收依赖后，可以运行完整验证或只验证某个入口。
 
@@ -99,9 +99,9 @@ docker build -f src/main/docker/standalone-server.dockerfile -t portal-source/do
 
 ### OpenMetadata
 
-门户「数据资产」按 OpenMetadata AI 模式提供二级菜单。独立打开 OpenMetadata 时，可使用组件自带的导航和模式切换。
+门户「数据资产」打开 OpenMetadata 的 AI 工作台。下表功能在工作台左栏中访问。独立打开 OpenMetadata 时，可使用组件自带的模式切换。
 
-| AI 模式导航 | 门户入口 | 页面数据 |
+| AI 模式导航 | 站点功能 | 页面数据 |
 | --- | --- | --- |
 | 主页、探索 | 资产主页、资产搜索 | 搜索、推荐和最近访问依赖已有资产和用户活动 |
 | 连接 | 连接与采集 | 数据服务在此登记。执行采集需要调度服务与数据源权限 |

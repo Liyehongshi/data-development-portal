@@ -95,8 +95,7 @@
         "name": "DataWorkflowProjects",
         "icon": "list",
         "parent": 360801
-      },
-      "primary": true
+      }
     },
     "scheduler-school": {
       "workspace": "scheduler",
@@ -123,8 +122,7 @@
         "name": "DataWorkflowDefinitions",
         "icon": "tree",
         "parent": 360801
-      },
-      "primary": true
+      }
     },
     "scheduler-runs": {
       "workspace": "scheduler",
@@ -137,8 +135,7 @@
         "name": "DataWorkflowRuns",
         "icon": "time",
         "parent": 360801
-      },
-      "primary": true
+      }
     },
     "scheduler-tasks": {
       "workspace": "scheduler",
@@ -177,8 +174,7 @@
         "name": "DataAssetsSearch",
         "icon": "search",
         "parent": 360804
-      },
-      "primary": true
+      }
     },
     "metadata-tags": {
       "workspace": "metadata",
@@ -248,8 +244,7 @@
         "name": "DataReportsWorkspace",
         "icon": "chart",
         "parent": 360808
-      },
-      "primary": true
+      }
     },
     "report-charts": {
       "workspace": "superset",
@@ -288,8 +283,7 @@
         "name": "DataIntegrationSeaTunnel",
         "icon": "setting",
         "parent": 360813
-      },
-      "primary": true
+      }
     },
     "seatunnel-batch": {
       "workspace": "seatunnel",
@@ -302,8 +296,7 @@
         "name": "DataIntegrationBatch",
         "icon": "list",
         "parent": 360813
-      },
-      "primary": true
+      }
     },
     "seatunnel-stream": {
       "workspace": "seatunnel",
@@ -316,8 +309,7 @@
         "name": "DataIntegrationStream",
         "icon": "tree",
         "parent": 360813
-      },
-      "primary": true
+      }
     },
     "doris-console": {
       "workspace": "doris",
@@ -330,8 +322,7 @@
         "name": "DataQueryDoris",
         "icon": "monitor",
         "parent": 360815
-      },
-      "primary": true
+      }
     },
     "doris-system": {
       "workspace": "doris",
@@ -534,8 +525,7 @@
         "name": "DataGlobalLineageMetadata",
         "icon": "tree",
         "parent": 360804
-      },
-      "primary": true
+      }
     },
     "metadata-quality": {
       "workspace": "metadata",
