@@ -79,7 +79,7 @@ DEV_DORIS_BE_IMAGE=portal-source/doris-be:local
 
 ### SeaTunnel
 
-在 `components/seatunnel` 下使用 JDK 11。 [上游构建说明](../components/seatunnel/docs/en/getting-started/docker/docker.md)
+在 `components/seatunnel` 下使用 JDK 11。Maven 构建 Engine UI 时使用 Node.js 24.18.1、npm 11.16.0 和 `npm ci`，根据 `package-lock.json` 安装依赖。 [Engine UI 开发说明](../components/seatunnel/seatunnel-engine/seatunnel-engine-ui/README.md) · [上游构建说明](../components/seatunnel/docs/en/getting-started/docker/docker.md)
 
 ```bash
 ./mvnw clean package -DskipTests -Dskip.spotless=true
@@ -89,7 +89,7 @@ docker build -f src/main/docker/Dockerfile --build-arg VERSION=3.1.0 -t portal-s
 
 ### DolphinScheduler
 
-在 `components/dolphinscheduler` 下使用 JDK 8 和上游 Maven Wrapper。 [上游构建流程](../components/dolphinscheduler/.github/workflows/backend.yml)
+在 `components/dolphinscheduler` 下使用 JDK 8 和上游 Maven Wrapper。Maven 构建 UI 时使用 Node.js 24.18.1、pnpm 10.34.0 和 `pnpm install --frozen-lockfile`。 [UI 开发说明](../components/dolphinscheduler/dolphinscheduler-ui/README.md) · [上游构建流程](../components/dolphinscheduler/.github/workflows/backend.yml)
 
 ```bash
 ./mvnw -B clean install -Pstaging -Dmaven.test.skip=true -Dspotless.skip=true -Danalyze.skip=true

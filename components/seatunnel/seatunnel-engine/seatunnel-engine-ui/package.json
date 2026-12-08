@@ -1,6 +1,7 @@
 {
   "name": "seatunnel-engine-ui",
   "version": "0.0.0",
+  "packageManager": "npm@11.16.0",
   "private": true,
   "type": "module",
   "scripts": {

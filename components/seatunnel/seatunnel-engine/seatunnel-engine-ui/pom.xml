@@ -30,8 +30,8 @@
     <name>SeaTunnel : Engine : UI</name>
 
     <properties>
-        <build.node.version>v16.13.2</build.node.version>
-        <build.npm.version>8.1.2</build.npm.version>
+        <build.node.version>v24.18.1</build.node.version>
+        <build.npm.version>11.16.0</build.npm.version>
         <nodemodules.dir>node_modules</nodemodules.dir>
         <dist.dir>../seatunnel-engine-server/src/main/resources/ui</dist.dir>
         <deployed.dir>.deployed</deployed.dir>
@@ -80,13 +80,16 @@
                         <phase>generate-resources</phase>
                     </execution>
                     <execution>
-                        <id>npm install</id>
+                        <id>npm ci</id>
                         <goals>
                             <goal>npm</goal>
                         </goals>
                         <phase>generate-resources</phase>
                         <configuration>
-                            <arguments>install</arguments>
+                            <arguments>ci</arguments>
+                            <environmentVariables>
+                                <CYPRESS_INSTALL_BINARY>0</CYPRESS_INSTALL_BINARY>
+                            </environmentVariables>
                         </configuration>
                     </execution>
                     <execution>

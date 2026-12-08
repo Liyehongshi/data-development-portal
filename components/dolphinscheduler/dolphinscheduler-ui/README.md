@@ -12,7 +12,7 @@
 
 ### Start Using
 
-For the best experience, we recommend using `node 16.x.x` and `pnpm 7.x.x`.
+Use Node.js `24.18.1` and pnpm `10.34.0`, matching the Maven build and frontend CI.
 You can learn how to install the corresponding version from their official website.
 
 - [node](https://nodejs.org/en/)
@@ -21,7 +21,7 @@ You can learn how to install the corresponding version from their official websi
 #### Install Dependencies
 
 ```shell
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 #### Development Project

@@ -2,21 +2,20 @@
 
 ## Development Environment Dependencies
 
-- Node 18+/20+ required
-- npm 7+
+- Node.js 24.18.1 and npm 11.16.0, matching the Maven build
 
 - modify `VITE_APP_API_SERVICE` and `VITE_APP_API_BASE` in `.env.development`
 - quick start
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
 ## Project Setup
 
 ```sh
-npm install
+npm ci
 ```
 
 ### Compile and Hot-Reload for Development
