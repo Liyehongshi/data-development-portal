@@ -28,6 +28,12 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 5
     defaults:
       run:
         working-directory: RuoYi-Cloud
@@ -43,4 +49,21 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: RuoYi-Cloud/**/pom.xml
-      - run: mvn -B -ntp -s ../.github/maven-settings.xml -DskipTests package
+      - run: mvn -B -ntp -s ../.github/maven-settings.xml package
+        env:
+          PORTAL_TEST_REDIS_HOST: 127.0.0.1
+
+  portal-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dev
+            RuoYi-Cloud/deploy/portal
+            RuoYi-Cloud/sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node dev/portal-catalog.mjs --check
+      - run: node --test dev/portal-embed-check.test.mjs

@@ -1,10 +1,27 @@
 (() => {
-  const { portalOrigin, portalEntry, complete, failed, requireSession, trackProject } = document.currentScript?.dataset || {}
+  const { portalOrigin, portalEntry, complete, failed, requireSession, trackProject, workspace } = document.currentScript?.dataset || {}
   if (!portalOrigin) return
   const pendingKey = 'data-portal-native-login'
   const callback = new URL(location.href)
   const loginPage = url => /\/(login|signin|signup)\/?$/.test(url.pathname) ||
     /^#\/(login|signin|signup)(?:[/?]|$)/.test(url.hash)
+
+  function componentEntry(path) {
+    path = path.replace(/\/$/, '')
+    const project = workspace === 'scheduler' && /^\/dolphinscheduler\/ui\/projects\/([1-9][0-9]{0,18})(?:\/|$)/.exec(path)?.[1]
+    const instance = project && /\/workflow\/instances\/([1-9][0-9]{0,18})$/.exec(path)?.[1]
+    if (instance) path = path.slice(0, -instance.length - 1)
+    const route = globalThis.portalTargetRoutes?.find(entry => {
+      if (entry.workspace !== workspace) return false
+      const native = entry.native.replace('{project}', project || '')
+      return workspace === 'doris' ? native.toLowerCase() === path.toLowerCase() : native === path
+    })
+    if (!route) return
+    const destination = new URL(route.portal, portalOrigin)
+    if (project) destination.searchParams.set('project', project)
+    if (instance && (instance.length < 19 || instance <= '9223372036854775807')) destination.searchParams.set('instance', instance)
+    return destination.href
+  }
 
   function watchLogin(onLogin, onChange) {
     const observer = new MutationObserver(check)
@@ -33,7 +50,19 @@
   }
 
   if (sessionStorage.getItem(pendingKey) !== 'pending') {
-    if (portalEntry) watchLogin(() => location.replace(new URL(portalEntry, portalOrigin).href))
+    if (portalEntry) {
+      let destination = new URL(portalEntry, portalOrigin).href
+      const documentUrl = performance.getEntriesByType('navigation')[0]?.name
+      if (documentUrl) destination = componentEntry(new URL(documentUrl).pathname) || destination
+      const next = workspace === 'superset' ? callback.searchParams.get('next') : null
+      if (next?.startsWith('/') && !next.startsWith('//')) {
+        const previous = new URL(next, callback.origin)
+        if (previous.origin === callback.origin) destination = componentEntry(previous.pathname) || destination
+      }
+      watchLogin(() => location.replace(destination), () => {
+        destination = componentEntry(location.pathname) || destination
+      })
+    }
     return
   }
 

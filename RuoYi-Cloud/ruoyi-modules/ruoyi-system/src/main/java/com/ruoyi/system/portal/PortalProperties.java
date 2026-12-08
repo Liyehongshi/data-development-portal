@@ -15,7 +15,7 @@ public record PortalProperties(Map<String, Workspace> workspaces, Map<String, Ta
 
     public record Workspace(String origin, String loginPath) {}
 
-    public record Target(String workspace, String path, String dashboardId) {}
+    public record Target(String workspace, String path, String dashboardId, Long menuId) {}
 
     public record Scheduler(String apiUrl, String projectCode, String token) {}
 

@@ -7,6 +7,8 @@ import { isEmpty } from "@/utils/validate"
 import useLockStore from '@/store/modules/lock'
 import defAva from '@/assets/images/profile.jpg'
 
+export const componentSessions = new Map<string, { portalToken: string; expiresAt: number }>()
+
 interface UserState {
   token: string | undefined
   id: string | number
@@ -31,6 +33,7 @@ const useUserStore = defineStore(
     }),
     actions: {
       acceptLoginToken(token: string) {
+        if (this.token !== token) componentSessions.clear()
         setToken(token)
         this.token = token
         useLockStore().unlockScreen()
@@ -91,7 +94,10 @@ const useUserStore = defineStore(
         try {
           await logout()
         } finally {
+          componentSessions.clear()
           this.token = ''
+          this.id = ''
+          this.name = ''
           this.roles = []
           this.permissions = []
           // 门户为组件会话写入的键（工作台记忆、票据往返状态）不能跨账号复用。

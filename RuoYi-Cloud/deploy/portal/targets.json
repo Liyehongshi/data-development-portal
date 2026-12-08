@@ -1,0 +1,764 @@
+{
+  "workspaces": {
+    "scheduler": {
+      "service": "scheduler-proxy",
+      "env": "SCHEDULER",
+      "default": "scheduler-projects",
+      "proxyFiles": ["component-start.js", "scheduler-project-check.js"],
+      "role": "项目成员按项目和操作授权",
+      "audience": "工作流开发人员"
+    },
+    "metadata": {
+      "service": "metadata-proxy",
+      "env": "METADATA",
+      "default": "metadata-search",
+      "proxyFiles": ["component-start.js", "openmetadata-embedded-mode.js"],
+      "role": "查看对应资产或功能的角色",
+      "audience": "资产消费者或数据治理人员"
+    },
+    "superset": {
+      "service": "superset-proxy",
+      "env": "SUPERSET",
+      "default": "report-workspace",
+      "proxyFiles": ["component-start.js"],
+      "role": "拥有对应对象访问权的角色，编辑需单独授权",
+      "audience": "报表用户或分析师"
+    },
+    "seatunnel": {
+      "service": "seatunnel-web",
+      "env": "SEATUNNEL",
+      "default": "seatunnel-home",
+      "proxyFiles": [],
+      "role": "绑定可用的 SeaTunnel Web 用户并授予对应操作权限",
+      "audience": "数据集成人员"
+    },
+    "doris": {
+      "service": "doris-proxy",
+      "env": "DORIS",
+      "default": "doris-console",
+      "proxyFiles": ["doris-session.html", "doris-session.js"],
+      "role": "绑定独立 Doris 账号，仅授予所需库表和操作权限",
+      "audience": "获准访问数据的查询人员"
+    }
+  },
+  "groups": [
+    {
+      "id": 360801,
+      "title": "工作流开发",
+      "order": 10,
+      "route": "workflow",
+      "name": "DataWorkflow",
+      "icon": "tree"
+    },
+    {
+      "id": 360804,
+      "title": "数据资产",
+      "order": 12,
+      "route": "assets",
+      "name": "DataAssets",
+      "icon": "documentation"
+    },
+    {
+      "id": 360808,
+      "title": "分析报表",
+      "order": 13,
+      "route": "reports",
+      "name": "DataReports",
+      "icon": "chart"
+    },
+    {
+      "id": 360813,
+      "title": "数据集成",
+      "order": 9,
+      "route": "integration",
+      "name": "DataIntegration",
+      "icon": "tree"
+    },
+    {
+      "id": 360815,
+      "title": "数据查询",
+      "order": 11,
+      "route": "query",
+      "name": "DataQuery",
+      "icon": "search"
+    }
+  ],
+  "targets": {
+    "scheduler-projects": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/list",
+      "menu": {
+        "id": 360802,
+        "title": "项目管理",
+        "order": 1,
+        "route": "projects",
+        "name": "DataWorkflowProjects",
+        "icon": "list",
+        "parent": 360801
+      },
+      "primary": true
+    },
+    "scheduler-school": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/workflow-definition",
+      "menu": {
+        "id": 360810,
+        "title": "教务工作流",
+        "order": 2,
+        "route": "school",
+        "name": "DataWorkflowSchool",
+        "icon": "tree",
+        "parent": 360801
+      },
+      "legacy": true
+    },
+    "scheduler-definitions": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/workflow-definition",
+      "menu": {
+        "id": 360817,
+        "title": "工作流定义",
+        "order": 2,
+        "route": "definitions",
+        "name": "DataWorkflowDefinitions",
+        "icon": "tree",
+        "parent": 360801
+      },
+      "primary": true
+    },
+    "scheduler-runs": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/workflow/instances",
+      "menu": {
+        "id": 360803,
+        "title": "运行实例",
+        "order": 3,
+        "route": "runs",
+        "name": "DataWorkflowRuns",
+        "icon": "time",
+        "parent": 360801
+      },
+      "primary": true
+    },
+    "scheduler-tasks": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/task/instances",
+      "menu": {
+        "id": 360818,
+        "title": "任务实例",
+        "order": 4,
+        "route": "tasks",
+        "name": "DataWorkflowTasks",
+        "icon": "list",
+        "parent": 360801
+      }
+    },
+    "metadata-home": {
+      "workspace": "metadata",
+      "path": "/glossary",
+      "menu": {
+        "id": 360807,
+        "title": "术语表",
+        "order": 8,
+        "route": "governance",
+        "name": "DataAssetsGovernance",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-search": {
+      "workspace": "metadata",
+      "path": "/explore",
+      "menu": {
+        "id": 360805,
+        "title": "资产搜索",
+        "order": 2,
+        "route": "search",
+        "name": "DataAssetsSearch",
+        "icon": "search",
+        "parent": 360804
+      },
+      "primary": true
+    },
+    "metadata-tags": {
+      "workspace": "metadata",
+      "path": "/tags",
+      "menu": {
+        "id": 360823,
+        "title": "标签分类",
+        "order": 10,
+        "route": "tags",
+        "name": "DataAssetsTags",
+        "icon": "list",
+        "parent": 360804
+      }
+    },
+    "metadata-lineage": {
+      "workspace": "metadata",
+      "path": "${PORTAL_METADATA_LINEAGE_PATH:}",
+      "menu": {
+        "id": 360806,
+        "title": "成绩表血缘",
+        "order": 2,
+        "route": "lineage",
+        "name": "DataAssetsLineage",
+        "icon": "tree",
+        "parent": 360804
+      },
+      "legacy": true
+    },
+    "metadata-scores": {
+      "workspace": "metadata",
+      "path": "${PORTAL_METADATA_SCORES_PATH:}",
+      "menu": {
+        "id": 360811,
+        "title": "成绩表详情",
+        "order": 2,
+        "route": "scores",
+        "name": "DataAssetsScores",
+        "icon": "documentation",
+        "parent": 360804
+      },
+      "legacy": true
+    },
+    "report-scores": {
+      "workspace": "superset",
+      "dashboardId": "${PORTAL_SUPERSET_SCORES_DASHBOARD_ID:}",
+      "menu": {
+        "id": 360809,
+        "title": "成绩看板",
+        "order": 1,
+        "route": "scores",
+        "name": "DataReportsScores",
+        "icon": "chart",
+        "parent": 360808
+      },
+      "legacy": true,
+      "role": "配置的独立 Superset Guest 角色与 RLS",
+      "audience": "指定看板访客"
+    },
+    "report-workspace": {
+      "workspace": "superset",
+      "path": "/dashboard/list/",
+      "menu": {
+        "id": 360812,
+        "title": "看板管理",
+        "order": 2,
+        "route": "workspace",
+        "name": "DataReportsWorkspace",
+        "icon": "chart",
+        "parent": 360808
+      },
+      "primary": true
+    },
+    "report-charts": {
+      "workspace": "superset",
+      "path": "/chart/list/",
+      "menu": {
+        "id": 360824,
+        "title": "图表管理",
+        "order": 3,
+        "route": "charts",
+        "name": "DataReportsCharts",
+        "icon": "chart",
+        "parent": 360808
+      }
+    },
+    "report-datasets": {
+      "workspace": "superset",
+      "path": "/tablemodelview/list/",
+      "menu": {
+        "id": 360825,
+        "title": "数据集管理",
+        "order": 4,
+        "route": "datasets",
+        "name": "DataReportsDatasets",
+        "icon": "list",
+        "parent": 360808
+      }
+    },
+    "seatunnel-home": {
+      "workspace": "seatunnel",
+      "path": "/data-source/",
+      "menu": {
+        "id": 360814,
+        "title": "数据源管理",
+        "order": 1,
+        "route": "seatunnel",
+        "name": "DataIntegrationSeaTunnel",
+        "icon": "setting",
+        "parent": 360813
+      },
+      "primary": true
+    },
+    "seatunnel-batch": {
+      "workspace": "seatunnel",
+      "path": "/sync/batch-link-up/",
+      "menu": {
+        "id": 360819,
+        "title": "批量同步",
+        "order": 2,
+        "route": "batch",
+        "name": "DataIntegrationBatch",
+        "icon": "list",
+        "parent": 360813
+      },
+      "primary": true
+    },
+    "seatunnel-stream": {
+      "workspace": "seatunnel",
+      "path": "/sync/stream-link-up/",
+      "menu": {
+        "id": 360820,
+        "title": "流式同步",
+        "order": 3,
+        "route": "stream",
+        "name": "DataIntegrationStream",
+        "icon": "tree",
+        "parent": 360813
+      },
+      "primary": true
+    },
+    "doris-console": {
+      "workspace": "doris",
+      "path": "/Playground",
+      "menu": {
+        "id": 360816,
+        "title": "SQL 查询",
+        "order": 1,
+        "route": "doris",
+        "name": "DataQueryDoris",
+        "icon": "monitor",
+        "parent": 360815
+      },
+      "primary": true
+    },
+    "doris-system": {
+      "workspace": "doris",
+      "path": "/System?path=/",
+      "menu": {
+        "id": 360821,
+        "title": "集群信息",
+        "order": 2,
+        "route": "cluster",
+        "name": "DataQueryCluster",
+        "icon": "monitor",
+        "parent": 360815
+      },
+      "role": "独立 Doris 账号及所需集群监控权限",
+      "audience": "Doris 运维人员"
+    },
+    "doris-profiles": {
+      "workspace": "doris",
+      "path": "/QueryProfile",
+      "menu": {
+        "id": 360822,
+        "title": "查询分析",
+        "order": 3,
+        "route": "profiles",
+        "name": "DataQueryProfiles",
+        "icon": "chart",
+        "parent": 360815
+      },
+      "role": "独立 Doris 账号及所需查询诊断权限",
+      "audience": "Doris 性能诊断人员"
+    },
+    "seatunnel-metrics": {
+      "workspace": "seatunnel",
+      "path": "/metrics/",
+      "menu": {
+        "id": 360826,
+        "title": "任务监控",
+        "order": 4,
+        "route": "job-metrics",
+        "name": "DataJobMetricsSeatunnel",
+        "icon": "monitor",
+        "parent": 360813
+      }
+    },
+    "scheduler-overview": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}",
+      "menu": {
+        "id": 360827,
+        "title": "项目概览",
+        "order": 5,
+        "route": "project-overview",
+        "name": "DataProjectOverviewScheduler",
+        "icon": "monitor",
+        "parent": 360801
+      }
+    },
+    "scheduler-relations": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/workflow/relation",
+      "menu": {
+        "id": 360828,
+        "title": "工作流关系",
+        "order": 6,
+        "route": "relations",
+        "name": "DataRelationsScheduler",
+        "icon": "tree",
+        "parent": 360801
+      }
+    },
+    "scheduler-timings": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/workflow/timings",
+      "menu": {
+        "id": 360829,
+        "title": "定时管理",
+        "order": 7,
+        "route": "timings",
+        "name": "DataTimingsScheduler",
+        "icon": "time",
+        "parent": 360801
+      }
+    },
+    "scheduler-parameters": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/parameter",
+      "menu": {
+        "id": 360830,
+        "title": "项目参数",
+        "order": 8,
+        "route": "parameters",
+        "name": "DataParametersScheduler",
+        "icon": "setting",
+        "parent": 360801
+      }
+    },
+    "scheduler-preferences": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/projects/{project}/preferences",
+      "menu": {
+        "id": 360831,
+        "title": "项目偏好",
+        "order": 9,
+        "route": "preferences",
+        "name": "DataPreferencesScheduler",
+        "icon": "setting",
+        "parent": 360801
+      }
+    },
+    "scheduler-files": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/resource/file-manage",
+      "menu": {
+        "id": 360832,
+        "title": "资源文件",
+        "order": 10,
+        "route": "resources",
+        "name": "DataResourcesScheduler",
+        "icon": "documentation",
+        "parent": 360801
+      }
+    },
+    "scheduler-group-config": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/resource/task-group-option",
+      "menu": {
+        "id": 360833,
+        "title": "任务组配置",
+        "order": 11,
+        "route": "task-groups",
+        "name": "DataTaskGroupsScheduler",
+        "icon": "setting",
+        "parent": 360801
+      }
+    },
+    "scheduler-group-queue": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/resource/task-group-queue",
+      "menu": {
+        "id": 360834,
+        "title": "任务组队列",
+        "order": 12,
+        "route": "task-queue",
+        "name": "DataTaskQueueScheduler",
+        "icon": "list",
+        "parent": 360801
+      }
+    },
+    "scheduler-datasources": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/datasource",
+      "menu": {
+        "id": 360835,
+        "title": "数据源中心",
+        "order": 13,
+        "route": "datasources",
+        "name": "DataDatasourcesScheduler",
+        "icon": "list",
+        "parent": 360801
+      },
+      "role": "数据源管理操作授权，限制连接信息与凭据访问",
+      "audience": "负责数据源的调度管理员"
+    },
+    "scheduler-monitor": {
+      "workspace": "scheduler",
+      "path": "/dolphinscheduler/ui/monitor/master",
+      "menu": {
+        "id": 360836,
+        "title": "服务监控",
+        "order": 14,
+        "route": "monitor",
+        "name": "DataMonitorScheduler",
+        "icon": "monitor",
+        "parent": 360801
+      },
+      "role": "能查看服务监控的 DolphinScheduler 运维角色",
+      "audience": "调度平台运维人员"
+    },
+    "metadata-overview": {
+      "workspace": "metadata",
+      "path": "/my-data",
+      "menu": {
+        "id": 360837,
+        "title": "资产主页",
+        "order": 1,
+        "route": "overview",
+        "name": "DataOverviewMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-global-lineage": {
+      "workspace": "metadata",
+      "path": "/lineage",
+      "menu": {
+        "id": 360838,
+        "title": "全局血缘",
+        "order": 22,
+        "route": "global-lineage",
+        "name": "DataGlobalLineageMetadata",
+        "icon": "tree",
+        "parent": 360804
+      },
+      "primary": true
+    },
+    "metadata-quality": {
+      "workspace": "metadata",
+      "path": "/observability/data-quality",
+      "menu": {
+        "id": 360839,
+        "title": "数据质量",
+        "order": 4,
+        "route": "quality",
+        "name": "DataQualityMetadata",
+        "icon": "monitor",
+        "parent": 360804
+      }
+    },
+    "metadata-incidents": {
+      "workspace": "metadata",
+      "path": "/observability/incident-manager",
+      "menu": {
+        "id": 360840,
+        "title": "事件管理",
+        "order": 5,
+        "route": "incidents",
+        "name": "DataIncidentsMetadata",
+        "icon": "list",
+        "parent": 360804
+      }
+    },
+    "metadata-alerts": {
+      "workspace": "metadata",
+      "path": "/observability/alerts",
+      "menu": {
+        "id": 360841,
+        "title": "观测告警",
+        "order": 6,
+        "route": "alerts",
+        "name": "DataAlertsMetadata",
+        "icon": "monitor",
+        "parent": 360804
+      }
+    },
+    "metadata-tests": {
+      "workspace": "metadata",
+      "path": "/observability/test-library",
+      "menu": {
+        "id": 360842,
+        "title": "测试规则库",
+        "order": 7,
+        "route": "test-library",
+        "name": "DataTestLibraryMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-marketplace": {
+      "workspace": "metadata",
+      "path": "/data-marketplace",
+      "menu": {
+        "id": 360844,
+        "title": "数据市场",
+        "order": 13,
+        "route": "marketplace",
+        "name": "DataMarketplaceMetadata",
+        "icon": "list",
+        "parent": 360804
+      }
+    },
+    "metadata-domains": {
+      "workspace": "metadata",
+      "path": "/domain",
+      "menu": {
+        "id": 360845,
+        "title": "数据域",
+        "order": 14,
+        "route": "domains",
+        "name": "DataDomainsMetadata",
+        "icon": "tree",
+        "parent": 360804
+      }
+    },
+    "metadata-products": {
+      "workspace": "metadata",
+      "path": "/dataProduct",
+      "menu": {
+        "id": 360846,
+        "title": "数据产品",
+        "order": 15,
+        "route": "products",
+        "name": "DataProductsMetadata",
+        "icon": "list",
+        "parent": 360804
+      }
+    },
+    "metadata-ontology": {
+      "workspace": "metadata",
+      "path": "/governance/ontology",
+      "menu": {
+        "id": 360847,
+        "title": "本体模型",
+        "order": 9,
+        "route": "ontology",
+        "name": "DataOntologyMetadata",
+        "icon": "tree",
+        "parent": 360804
+      }
+    },
+    "metadata-metrics": {
+      "workspace": "metadata",
+      "path": "/metrics",
+      "menu": {
+        "id": 360848,
+        "title": "数据指标",
+        "order": 11,
+        "route": "metrics",
+        "name": "DataMetricsMetadata",
+        "icon": "chart",
+        "parent": 360804
+      }
+    },
+    "metadata-governance-workflows": {
+      "workspace": "metadata",
+      "path": "/workflows",
+      "menu": {
+        "id": 360850,
+        "title": "治理工作流",
+        "order": 12,
+        "route": "governance-workflows",
+        "name": "DataGovernanceWorkflowsMetadata",
+        "icon": "tree",
+        "parent": 360804
+      }
+    },
+    "metadata-context": {
+      "workspace": "metadata",
+      "path": "/context-center/overview",
+      "menu": {
+        "id": 360851,
+        "title": "上下文中心",
+        "order": 16,
+        "route": "context",
+        "name": "DataContextMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-ai-context": {
+      "workspace": "metadata",
+      "path": "/context-center/ai-context",
+      "menu": {
+        "id": 360852,
+        "title": "AI 上下文",
+        "order": 17,
+        "route": "ai-context",
+        "name": "DataAiContextMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-articles": {
+      "workspace": "metadata",
+      "path": "/context-center/articles",
+      "menu": {
+        "id": 360853,
+        "title": "上下文文章",
+        "order": 18,
+        "route": "articles",
+        "name": "DataArticlesMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-documents": {
+      "workspace": "metadata",
+      "path": "/context-center/documents",
+      "menu": {
+        "id": 360854,
+        "title": "上下文文档",
+        "order": 19,
+        "route": "documents",
+        "name": "DataDocumentsMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-memories": {
+      "workspace": "metadata",
+      "path": "/context-center/memories",
+      "menu": {
+        "id": 360855,
+        "title": "上下文记忆",
+        "order": 20,
+        "route": "memories",
+        "name": "DataMemoriesMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-archive": {
+      "workspace": "metadata",
+      "path": "/context-center/archive",
+      "menu": {
+        "id": 360856,
+        "title": "上下文归档",
+        "order": 21,
+        "route": "archive",
+        "name": "DataArchiveMetadata",
+        "icon": "documentation",
+        "parent": 360804
+      }
+    },
+    "metadata-services": {
+      "workspace": "metadata",
+      "path": "/connections",
+      "menu": {
+        "id": 360857,
+        "title": "连接与采集",
+        "order": 3,
+        "route": "services",
+        "name": "DataServicesMetadata",
+        "icon": "setting",
+        "parent": 360804
+      },
+      "role": "允许管理服务连接或采集的 OpenMetadata 角色",
+      "audience": "元数据采集运维人员"
+    }
+  }
+}

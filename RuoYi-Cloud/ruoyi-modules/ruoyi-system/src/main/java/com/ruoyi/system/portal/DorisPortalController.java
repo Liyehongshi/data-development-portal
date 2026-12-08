@@ -9,9 +9,9 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -48,13 +48,15 @@ public class DorisPortalController
 
     private final Settings settings;
     private final RedisService redis;
+    private final StringRedisTemplate bindings;
     private final RestClient doris;
     private final PortalService portal;
 
-    public DorisPortalController(Settings settings, RedisService redis, PortalService portal)
+    public DorisPortalController(Settings settings, RedisService redis, StringRedisTemplate bindings, PortalService portal)
     {
         this.settings = settings;
         this.redis = redis;
+        this.bindings = bindings;
         this.portal = portal;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build());
         factory.setReadTimeout(Duration.ofSeconds(6));
@@ -73,8 +75,8 @@ public class DorisPortalController
                     .body(AjaxResult.error("请使用统一身份登录，并确认账号已绑定 Doris"));
         }
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket, PortalBinding.encode(user.getToken(), path, target),
-                30L, TimeUnit.SECONDS);
+        bindings.opsForValue().set(TICKET_PREFIX + ticket,
+                PortalBinding.encode(user.getToken(), path, target), Duration.ofSeconds(30));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
     }
@@ -92,8 +94,7 @@ public class DorisPortalController
         {
             return deny(HttpStatus.BAD_REQUEST);
         }
-        Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        String[] binding = PortalBinding.decode(payload, 3);
+        String[] binding = PortalBinding.decode(bindings.opsForValue().getAndDelete(TICKET_PREFIX + ticket), 3);
         if (binding == null)
         {
             return deny(HttpStatus.UNAUTHORIZED);
@@ -119,9 +120,8 @@ public class DorisPortalController
             if (nativeSession != null)
             {
                 String session = UUID.randomUUID().toString();
-                redis.setCacheObject(SESSION_PREFIX + session,
-                        PortalBinding.encode(portalToken, nativeSession, target),
-                        SESSION_DURATION.toHours(), TimeUnit.HOURS);
+                bindings.opsForValue().set(SESSION_PREFIX + session,
+                        PortalBinding.encode(portalToken, nativeSession, target), SESSION_DURATION);
                 URI location = URI.create("/portal/ready?path="
                         + URLEncoder.encode(path, StandardCharsets.UTF_8));
                 return ResponseEntity.status(HttpStatus.SEE_OTHER).cacheControl(CacheControl.noStore())
@@ -149,8 +149,7 @@ public class DorisPortalController
         }
         if (uuid(session) && uuid(nativeSession))
         {
-            Object payload = redis.getCacheObject(SESSION_PREFIX + session);
-            String[] binding = PortalBinding.decode(payload, 3);
+            String[] binding = PortalBinding.decode(bindings.opsForValue().get(SESSION_PREFIX + session), 3);
             if (binding != null && binding[1].equals(nativeSession))
             {
                 Account account = account(portalUser(binding[0]), binding[2]);

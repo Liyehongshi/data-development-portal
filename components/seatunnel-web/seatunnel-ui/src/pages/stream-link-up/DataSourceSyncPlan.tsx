@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import { DoubleRightOutlined } from "@ant-design/icons";
 import { CSSProperties } from "react";
 import DatabaseIcons from "../data-source/icon/DatabaseIcons";
@@ -9,6 +10,8 @@ interface DataSourceSyncPlanProps {
 }
 
 const DataSourceSyncPlan: React.FC<DataSourceSyncPlanProps> = ({ record }) => {
+  const text = useStreamMessages();
+  const jobType = record?.jobType;
   // 动画样式
   const animatedIconStyle: CSSProperties = {
     fontSize: 10,
@@ -32,7 +35,7 @@ const DataSourceSyncPlan: React.FC<DataSourceSyncPlanProps> = ({ record }) => {
           ) : (
             <IncrementalIcon width="14" height="14"/>
           )}
-          &nbsp;&nbsp;{record?.jobType}
+          &nbsp;&nbsp;{jobType === "STREAMING" ? text("streaming") : jobType === "INCREMENT" ? text("increment") : jobType}
         </div>
       </div>
       <div style={{ margin: "4px 0" }}>

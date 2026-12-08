@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import {
   Col,
   Divider,
@@ -33,6 +34,7 @@ interface WholeSyncProps {
 }
 
 const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
+  const text = useStreamMessages();
   const [matchMode, setMatchMode] = useState<string>("1");
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState<any>("");
@@ -112,7 +114,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       await form.validateFields();
 
       if (matchMode === "1" && multiTableList.length === 0) {
-        message.warning("table_list 不能为空");
+        message.warning(text("missingTables"));
         return;
       }
 
@@ -156,7 +158,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       if (res?.code === 0) {
         goBack();
         form.resetFields();
-        message.success("Success");
+        message.success(text("saved"));
       } else {
         message.error(res?.message || (isEdit ? "Fail" : "Fail"));
       }
@@ -170,16 +172,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
       await form.validateFields();
 
       if (matchMode === "1" && multiTableList.length === 0) {
-        message.warning("[Table Setting] You didn't select any tables 😊  ");
+        message.warning(text("missingTables"));
         return;
       }
 
       const sourceId = form?.getFieldValue("sourceId");
       const sinkId = form?.getFieldValue("sinkId");
       if (sourceId === sinkId) {
-        message.warning(
-          "[Table Setting] The data source for 'Source' and 'Sink' cannot be the same! 😊"
-        );
+        message.warning(text("sameDataSource"));
         return;
       }
 
@@ -231,7 +231,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
             padding: "16px 24px",
           }}
         >
-          <Header title={"Basic Setting"} />
+          <Header title={text("basicSettings")} />
           <TaskBasicInfoForm
             sourceType={sourceType.dbType}
             sinkType={targetType.dbType}
@@ -297,7 +297,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
             marginBottom: "10vh",
           }}
         >
-          <Header title={"Params Setting"} />
+          <Header title={text("parameterSettings")} />
           <SyncTitle />
           <div>
             <Row gutter={24}>
@@ -317,7 +317,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   layout="vertical"
                 >
                   <Form.Item
-                    label="Startup Mode"
+                    label={text("startupMode")}
                     name="startupMode"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
@@ -325,54 +325,54 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   >
                     <Select
                       size="small"
-                      placeholder="Select..."
+                      placeholder={text("select")}
                       options={[
                         {
-                          label: "EARLIEST",
+                          label: text("startEarliest"),
                           value: "EARLIEST",
                         },
                         {
-                          label: "LATEST",
+                          label: text("startLatest"),
                           value: "LATEST",
                         },
                         {
-                          label: "INITIAL",
+                          label: text("startSnapshot"),
                           value: "INITIAL",
                         },
                       ]}
                     />
                   </Form.Item>
                   <Form.Item
-                    label="Stoptup Mode"
+                    label={text("stopMode")}
                     name="stopMode"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
                     rules={[{ required: true }]}
                   >
                     <Select
-                      placeholder="Select..."
+                      placeholder={text("select")}
                       size="small"
                       options={[
                         {
-                          label: "LATEST",
+                          label: text("stopAtLatest"),
                           value: "LATEST",
                         },
                         {
-                          label: "NEVER",
+                          label: text("neverStop"),
                           value: "NEVER",
                         },
                       ]}
                     />
                   </Form.Item>
                   <Form.Item
-                    label="Schema Change"
+                    label={text("schemaChange")}
                     name="schemaChange"
                     rules={[{ required: true }]}
                   >
                     <Switch />
                   </Form.Item>
                   <Divider style={{ padding: 0, margin: "10px 0" }} />
-                  <Form.Item label="Extra Params" name="sourceExtraParams">
+                  <Form.Item label={text("extraParameters")} name="sourceExtraParams">
                     <ExtraParamsConfig pluginName={sourceType?.pluginName} />
                   </Form.Item>
                 </Form>
@@ -382,46 +382,46 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   <Row gutter={24}>
                     <Col span={12}>
                       <Form.Item
-                        label="Schema Save Mode"
+                        label={text("schemaSaveMode")}
                         name="schemaSaveMode"
                         rules={[{ required: true }]}
                       >
                         <Select
                           size="small"
                           showSearch
-                          placeholder="Select..."
+                          placeholder={text("select")}
                           options={[
                             {
-                              label: "CREATE IF MISSING",
+                              label: text("createIfMissing"),
                               value: "CREATE_SCHEMA_WHEN_NOT_EXIST",
                             },
-                            { label: "RECREATE", value: "RECREATE_SCHEMA" },
+                            { label: text("recreateTable"), value: "RECREATE_SCHEMA" },
                             {
-                              label: "ERROR IF MISSING",
+                              label: text("errorIfMissing"),
                               value: "ERROR_WHEN_SCHEMA_NOT_EXIST",
                             },
-                            { label: "IGNORE", value: "IGNORE" },
+                            { label: text("ignore"), value: "IGNORE" },
                           ]}
                         />
                       </Form.Item>
                     </Col>
                     <Col span={12}>
                       <Form.Item
-                        label="Data Save Mode"
+                        label={text("dataSaveMode")}
                         name="dataSaveMode"
                         rules={[{ required: true }]}
                       >
                         <Select
                           size="small"
                           showSearch
-                          placeholder="Select..."
+                          placeholder={text("select")}
                           options={[
                             {
-                              label: "APPEND DATA",
+                              label: text("appendData"),
                               value: "APPEND_DATA",
                             },
                             {
-                              label: "DROP DATA",
+                              label: text("dropData"),
                               value: "DROP_DATA",
                             },
                           ]}
@@ -431,14 +431,14 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   </Row>
 
                   <Form.Item
-                    label="Batch Size"
+                    label={text("batchSize")}
                     name="batchSize"
                     labelCol={{ span: 4 }}
                     wrapperCol={{ span: 19 }}
                     rules={[{ required: true }]}
                   >
                     <InputNumber
-                      placeholder="Input..."
+                      placeholder={text("input")}
                       size="small"
                       style={{ width: "30%" }}
                     />
@@ -446,7 +446,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                   <Row gutter={24}>
                     <Col span={12}>
                       <Form.Item
-                        label="Exactly Once"
+                        label={text("exactlyOnce")}
                         name="exactlyOnce"
                         rules={[{ required: true }]}
                       >
@@ -455,7 +455,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
                     </Col>
                     <Col span={12}>
                       <Form.Item
-                        label="Upsert"
+                        label={text("upsert")}
                         name="enableUpsert"
                         rules={[{ required: true }]}
                       >
@@ -466,7 +466,7 @@ const WholeSync: React.FC<WholeSyncProps> = ({ goBack, detail, form }) => {
 
                   <Divider style={{ padding: 0, margin: "6px 0" }} />
 
-                  <Form.Item label="Extra Params" name="sinkExtraParams">
+                  <Form.Item label={text("extraParameters")} name="sinkExtraParams">
                     <ExtraParamsConfig pluginName={targetType?.pluginName} />
                   </Form.Item>
                 </Form>

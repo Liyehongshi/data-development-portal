@@ -1,12 +1,8 @@
-<script lang="ts">
-const componentSessions = new Map<string, { portalToken: string; expiresAt: number }>()
-</script>
-
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import type { EmbeddedDashboard } from '@superset-ui/embedded-sdk'
 import { getComponentSessionTicket, getGuestToken, getPortalEntry, type PortalEntry } from '@/api/portal'
-import useUserStore from '@/store/modules/user'
+import useUserStore, { componentSessions } from '@/store/modules/user'
 import { getToken } from '@/utils/auth'
 
 const route = useRoute()
@@ -23,9 +19,9 @@ const frameUrl = ref<string>()
 const checkingProject = ref(false)
 const choosingProject = ref(false)
 const projectHint = ref('')
+const embedMismatch = ref(false)
 const ticketSession = computed(() => !!entry.value?.ticketService && !!entry.value?.loginUrl)
-// 用户信息可能尚未返回，此时退化为固定键，避免读写落在不同键上丢掉项目记忆。
-const projectKey = computed(() => `data-portal:scheduler-project:${userStore.id || userStore.name || 'current'}`)
+const projectKey = computed(() => userStore.id ? `data-portal:scheduler-project:${userStore.id}` : undefined)
 const pendingKey = 'data-portal:component-pending'
 const returnedKey = 'data-portal:component-returned'
 const projectCheckTimeout = 9000
@@ -76,21 +72,23 @@ async function load() {
   checkingProject.value = false
   choosingProject.value = false
   projectHint.value = ''
+  embedMismatch.value = false
   stopProjectCheck()
   reusedSession = false
   failed.value = false
   loading.value = true
   const target = route.query.target
   const instance = route.query.instance
-  if (typeof target !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(target)) {
+  if (!getToken() || typeof target !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(target)) {
     loading.value = false
     return
   }
   try {
-    const project = target.startsWith('scheduler-') ? route.query.project || sessionStorage.getItem(projectKey.value) : undefined
+    const key = projectKey.value
+    const project = target.startsWith('scheduler-') ? route.query.project || (key && sessionStorage.getItem(key)) : undefined
     const destination = await getPortalEntry(
       target,
-      typeof instance === 'string' && /^[1-9][0-9]{0,17}$/.test(instance) ? instance : undefined,
+      typeof instance === 'string' ? instance : undefined,
       typeof project === 'string' && /^\d{1,19}$/.test(project) ? project : undefined
     )
     if (attempt !== generation) return
@@ -199,6 +197,10 @@ function onComponentMessage(event: MessageEvent) {
   const destination = entry.value
   if (!destination || event.origin !== destination.origin || event.source !== workbenchFrame.value?.contentWindow ||
       !frameReady.value) return
+  if (event.data?.type === 'data-portal:embed-check' && Array.isArray(event.data.missing)) {
+    embedMismatch.value = event.data.missing.length > 0
+    return
+  }
   if (event.data?.type === 'data-portal:project-check' && checkingProject.value &&
       event.data.project === destination.project) {
     stopProjectCheck()
@@ -206,7 +208,8 @@ function onComponentMessage(event: MessageEvent) {
     if (event.data.status === 'ready') {
       frameUrl.value = destination.url
     } else if (event.data.status === 'unavailable') {
-      if (sessionStorage.getItem(projectKey.value) === destination.project) sessionStorage.removeItem(projectKey.value)
+      const key = projectKey.value
+      if (key && sessionStorage.getItem(key) === destination.project) sessionStorage.removeItem(key)
       chooseProject('此项目已不存在或当前账号无权访问，请选择其他项目。')
     } else {
       chooseProject('暂时无法确认项目状态，请从列表重新选择。')
@@ -216,7 +219,8 @@ function onComponentMessage(event: MessageEvent) {
   if (event.data?.type === 'data-portal:scheduler-project' && typeof route.query.target === 'string' &&
       route.query.target.startsWith('scheduler-') && typeof event.data.project === 'string' &&
       /^\d{1,19}$/.test(event.data.project)) {
-    sessionStorage.setItem(projectKey.value, event.data.project)
+    const key = projectKey.value
+    if (key) sessionStorage.setItem(key, event.data.project)
     if (choosingProject.value) {
       if (route.query.project === event.data.project && route.query.instance == null) {
         void load()
@@ -239,12 +243,7 @@ function onComponentMessage(event: MessageEvent) {
 }
 
 window.addEventListener('message', onComponentMessage)
-watch(() => [route.query.target, route.query.instance, route.query.project], load, { immediate: true })
-// 换账号后门户令牌即失效，内存里的组件会话状态要一起丢掉，否则会少一次身份重连。
-watch(() => userStore.token, () => {
-  componentSessions.clear()
-  reusedSession = false
-})
+watch(() => [route.query.target, route.query.instance, route.query.project, userStore.id], load, { immediate: true })
 onUnmounted(() => {
   generation++
   stopProjectCheck()
@@ -258,6 +257,8 @@ onUnmounted(() => {
     <header class="workspace-header">
       <h1>{{ route.meta.title }}</h1>
       <div v-if="entry?.url" class="workspace-actions">
+        <el-button v-if="frameReady" tag="a" :href="choosingProject ? entry.projectPicker : entry.url"
+          target="_blank" rel="noopener noreferrer">打开原生工作台</el-button>
         <el-button v-if="entry.projectPicker && frameReady && !choosingProject" @click="chooseProject()">切换项目</el-button>
         <el-button @click="refreshFrame">刷新页面</el-button>
       </div>
@@ -267,8 +268,10 @@ onUnmounted(() => {
     </el-result>
     <el-empty v-else-if="!loading && (!entry || entry.mode === 'unconfigured')" description="该入口尚未配置" />
     <template v-else-if="entry?.url && frameReady">
+      <el-alert v-if="embedMismatch" title="组件版本与嵌入配置不匹配" type="warning" :closable="false" class="project-hint" />
       <el-alert v-if="projectHint" :title="projectHint" type="info" :closable="false" class="project-hint" />
       <iframe ref="workbenchFrame" :key="frameVersion"
+        :data-component-origin="entry.origin"
         :src="ticketSession ? 'about:blank' : frameUrl || entry.url" :name="ticketSession ? 'data-portal-workbench' : undefined"
         :title="String(route.meta.title || '组件工作台')" class="workspace-frame" />
     </template>

@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import {
   CheckCircleFilled,
   CloseOutlined,
@@ -10,29 +11,30 @@ interface TaskStatusProps {
 }
 
 const TaskStatus: React.FC<TaskStatusProps> = ({ status }) => {
+  const text = useStreamMessages();
   const renderStatus = (status: string) => {
     if (status === 'COMPLETED') {
       return (
         <span style={{ color: 'green' }}>
-          <CheckCircleFilled style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>COMPLETED</span>
+          <CheckCircleFilled style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>{text("completed")}</span>
         </span>
       );
     } else if (status === 'RUNNING') {
       return (
         <span style={{ color: 'blue' }}>
-          <Loading3QuartersOutlined spin style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>RUNNING</span>
+          <Loading3QuartersOutlined spin style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>{text("running")}</span>
         </span>
       );
     } else if (status === 'FAILED') {
       return (
         <span style={{ color: 'red' }}>
-          <CloseOutlined style={{ marginRight: 4, fontSize: '90%' }} /> <span style={{fontWeight: 500}}>FAILED</span>
+          <CloseOutlined style={{ marginRight: 4, fontSize: '90%' }} /> <span style={{fontWeight: 500}}>{text("failed")}</span>
         </span>
       );
     } else {
       return (
         <span>
-          <MacCommandOutlined style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>Not Started</span>
+          <MacCommandOutlined style={{ marginRight: 4 }} /> <span style={{fontWeight: 500}}>{text("notStarted")}</span>
         </span>
       );
     }

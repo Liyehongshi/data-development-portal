@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import { Divider, Table, message } from "antd";
 import { TableRowSelection } from "antd/es/table/interface";
 import moment from "moment";
@@ -17,6 +18,7 @@ interface Props {
   goDetail: (value: any, item?: any) => void;
 }
 const App: React.FC<Props> = ({ goDetail }) => {
+  const text = useStreamMessages();
   const [taskList, setTaskList] = useState([]);
   const [searchParams, setSearchParams] = useState({});
   const [pagination, setPagination] = useState({
@@ -65,20 +67,20 @@ const App: React.FC<Props> = ({ goDetail }) => {
   };
 
   const menuItems = [
-    { key: "view", label: <span style={{ fontWeight: 500 }}>View</span> },
-    { key: "edit", label: <span style={{ fontWeight: 500 }}>Edit</span> },
-    { key: "delete", label: <span style={{ fontWeight: 500 }}>Delete</span> },
+    { key: "view", label: <span style={{ fontWeight: 500 }}>{text("view")}</span> },
+    { key: "edit", label: <span style={{ fontWeight: 500 }}>{text("edit")}</span> },
+    { key: "delete", label: <span style={{ fontWeight: 500 }}>{text("delete")}</span> },
   ];
 
   const baseColumns = [
     {
-      title: "Name",
+      title: text("taskName"),
       dataIndex: "jobName",
       width: "15%",
       ellipsis: true,
     },
     {
-      title: "Sync Plan",
+      title: text("syncPlan"),
       dataIndex: "",
       width: "20%",
       render: (content: any, record: any) => (
@@ -86,7 +88,7 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Status",
+      title: text("status"),
       dataIndex: "taskParams",
       width: "7%",
       render: (content: any, record: any) => (
@@ -94,7 +96,7 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Execution",
+      title: text("runStatistics"),
       dataIndex: "Execution",
       width: "35%",
       render: (content: any, record: any) => (
@@ -102,12 +104,12 @@ const App: React.FC<Props> = ({ goDetail }) => {
       ),
     },
     {
-      title: "Update Time",
+      title: text("updatedAt"),
       dataIndex: "updateTime",
       width: "10%",
     },
     {
-      title: "Operate",
+      title: text("actions"),
       dataIndex: "",
       width: "17%",
       fixed: "right",

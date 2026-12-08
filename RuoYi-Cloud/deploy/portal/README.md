@@ -5,11 +5,13 @@
 ## 若依
 
 1. 启动若依、MySQL、Redis 和 Nacos。构建时包含 `ruoyi-auth`、`ruoyi-gateway` 和 `ruoyi-modules/ruoyi-system`。
-2. 在若依系统库执行 `sql/data-portal-menu.sql`。脚本按 `menu_id` 整行覆盖，可重复执行；在菜单管理里做过的改名、排序和权限字符会被重置回这份参考定义，需要长期保留的调整请直接改这份 SQL。脚本只写 `sys_menu`，新增入口首次只对超级管理员可见：非管理员角色要按文件末尾的 `sys_role_menu` 语句授权，否则打开入口会 403。
+2. 在系统服务启动前，将生成的 `sql/data-portal-menu.sql` 应用到若依系统库。长期调整在 `targets.json` 完成，再运行 `node dev/portal-catalog.mjs` 同步配置。默认显示 10 个入口。在同一个 MySQL 会话中先执行 `SET @portal_menu_profile = 'full'` 可启用扩展菜单。
 3. 为系统服务加载 `system-portal.yml`，为认证服务加载 `auth-portal.yml`。可使用 `--spring.config.additional-location=file:/path/to/config.yml`，也可将对应配置放入 Nacos 的服务配置。部署环境通过环境变量或密钥管理提供凭据。
 4. 在「菜单管理」将组件路径设为 `portal/workspace/index`，路由参数可以填写 `{"target":"scheduler-projects"}`，权限字符对应为 `portal:entry:scheduler-projects`。目标标识在系统服务配置的 `data-portal.targets` 中定义。首页工作流查询使用 `portal:entry:scheduler-runs` 权限。
 
-每个二级菜单对应一个目标功能。将 `component-embedded.css` 挂到各组件代理的 `/usr/share/nginx/html/`，代理只为嵌入页加载这份样式。升级上游镜像后复核配置中的目标路径与样式选择器。
+启动时，系统服务检查目标对应的菜单、`portal:entry:*`、组件源地址及登录路径。修改入口清单后可运行 `node dev/portal-catalog.mjs --check` 检查生成文件。非超级管理员通过「角色管理」逐项授予入口及其父菜单，并按照组件实际职责绑定最小权限账号。[授权矩阵](authorization-matrix.md)
+
+开发环境自带组件管理员绑定。生产应为 Doris 查询人员使用只具备所需库表权限的独立账号，并将服务监控、数据源配置和组件管理权限授予承担相应职责的人。
 
 ## 统一身份
 
@@ -20,10 +22,10 @@
 ## 数据组件
 
 - **DolphinScheduler 3.4.3** 使用 `dolphinscheduler-oidc.yml` 配置原生 OIDC，按正确的 `preferred_username` 预建用户并授权可访问的项目。`dolphinscheduler-proxy.conf.template` 提供原生工作台与 `/portal/connect`。给代理挂上 `component-start.js`、`component-return.js`、`scheduler-project-check.js`、`component-embedded.css` 四个文件（见下面的挂载清单）。首页只读令牌应属于仅可读指定项目的账号，项目编号和令牌由 `PORTAL_SCHEDULER_*` 配置提供。
-- **OpenMetadata 2.1.1** 使用 Keycloak 的机密客户端与授权码模式。登记 `/callback`，配置服务账号的原有 JWT 公钥及 IdP JWKS，并在启用后复测 Airflow 采集及血缘采集器。反向代理使用 `openmetadata-proxy.conf.template`，挂载 `component-start.js`、`component-return.js`、`openmetadata-embedded-mode.js`、`component-embedded.css`。将实际表 FQN 对应的详情和血缘路径配置到 `PORTAL_METADATA_SCORES_PATH` 和 `PORTAL_METADATA_LINEAGE_PATH`。`openmetadata-embedded-mode.js` 只在会话里没有 `omAppMode` 时写入 AI 模式；OpenMetadata 对非 `boot` 来源的取值不会重新解析，所以用户在框架内切换过的模式会在整个标签页生命周期里保留，需要恢复默认时清掉该标签页的 sessionStorage。
+- **OpenMetadata 2.1.1** 使用 Keycloak 的机密客户端与授权码模式。登记 `/callback`，配置服务账号的原有 JWT 公钥及 IdP JWKS，并在启用后复测 Airflow 采集及血缘采集器。反向代理使用 `openmetadata-proxy.conf.template`，挂载 `component-start.js`、`component-return.js`、`openmetadata-embedded-mode.js`、`component-embedded.css`。将实际表 FQN 对应的详情和血缘路径配置到 `PORTAL_METADATA_SCORES_PATH` 和 `PORTAL_METADATA_LINEAGE_PATH`。门户内嵌页在应用启动前将 `omAppMode` 设为 AI 模式，并由门户接管全局导航。
 - **Superset 6.1.0** 通过 `superset_portal_config.py` 扩展现有配置，启用嵌入并设置独立签名密钥和访客角色。发布看板，在其嵌入配置中限制门户源。将嵌入 UUID 配到 `PORTAL_SUPERSET_SCORES_DASHBOARD_ID`。令牌服务账号在 `SecurityRestApi` 上需要 `can_read` 和 `can_grant_guest_token`，分别用于读取 CSRF 令牌和签发五分钟访客令牌。多看板各使用独立目标标识和菜单权限。涉及行级隔离时配置 Superset 的数据集 RLS，并按用户验证可见数据。
 - **Doris** 的 SQL 查询、集群信息和查询分析加载 FE 的原生功能页面。使用 `doris-proxy.conf.template` 将公共入口接到私有 FE 和系统服务，挂载 `doris-session.html`、`doris-session.js`、`component-return.js` 和 `component-embedded.css`。将 `PORTAL_DORIS_ORIGIN` 和 `PORTAL_DORIS_LOGIN_PATH=/portal/session` 配到系统服务。系统服务使用 `PORTAL_DORIS_API_ORIGIN` 连接 FE，并检查 `PORTAL_DORIS_PORTAL_ORIGIN`。代理和系统服务共用 `PORTAL_DORIS_SERVICE_KEY`。在 `data-portal.doris.users` 下以若依用户 ID 为键绑定预建的 Doris 账号和密码，凭据通过运行环境提供。角色管理按二级入口分配权限，业务操作继续由 Doris 账号授权。
-- **SeaTunnel Web** 使用 `dev/images/seatunnel-web-proxy.conf.template`（同一份模板可直接复制到部署环境）作为公共入口，把模板挂到 `/etc/nginx/templates/default.conf.template` 并提供 `PORTAL_ORIGIN`、`PORTAL_SEATUNNEL_ENTRY`。门户侧的 `seatunnel.portal.*` 配置（`origin`、`service-key`、`exchange-url`）由 `SEATUNNEL_PORTAL_*` 环境变量注入，登录票据交换回到系统服务的 `/portal/seatunnel/exchange`。
+- **SeaTunnel Web** 使用 `dev/images/seatunnel-web-proxy.conf.template` 作为公共入口，模板提供 `PORTAL_ORIGIN`，默认解析后端服务名 `seatunnel-web-api:9527`。门户侧的 `seatunnel.portal.*` 配置（`origin`、`service-key`、`exchange-url`）由 `SEATUNNEL_PORTAL_*` 环境变量注入，登录票据交换回到系统服务的 `/portal/seatunnel/exchange`。
 - **Airflow 与 SeaTunnel** 可作为独立服务运行。Airflow 执行 OpenMetadata 采集。SeaTunnel 支持在原生工作台查看引擎任务。 [本地开发说明](../../../dev/README.md)
 
 DolphinScheduler、OpenMetadata 和 Superset 通过 `/portal/connect` 自动复用 Keycloak 会话，原生回调完成后返回门户原路由并加载工作台。组件令牌由组件管理。为了让浏览器在门户页签里保留组件会话，使用同站点的门户和组件子域。
@@ -32,21 +34,35 @@ DolphinScheduler、OpenMetadata 和 Superset 通过 `/portal/connect` 自动复�
 
 本目录下的 `*-proxy.conf.template` 都以模板方式挂载到 `/etc/nginx/templates/default.conf.template`，由 nginx 官方镜像的入口脚本用 `envsubst` 生成 `/etc/nginx/conf.d/default.conf`。直接把模板挂进 `conf.d/` 不会替换变量，nginx 会在启动时报未知变量。每个代理需要：
 
-| 模板 | 环境变量 | 需要挂到 `/usr/share/nginx/html/` 的文件 |
+每个代理将本目录挂到 `/etc/nginx/portal`，供公共片段和生成的回跳映射使用。把 `component-return.js`、`component-embedded.css`、`component-embed-check.js` 和 `portal-target-routes.js` 挂到各代理的 `/usr/share/nginx/html/`。
+
+| 模板 | 环境变量 | 额外需要挂到 `/usr/share/nginx/html/` 的文件 |
 | --- | --- | --- |
-| `dolphinscheduler-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_DS_UPSTREAM`、`PORTAL_DS_ENTRY` | `component-start.js`、`component-return.js`、`scheduler-project-check.js`、`component-embedded.css` |
-| `openmetadata-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_OM_UPSTREAM`、`PORTAL_OM_ENTRY` | `component-start.js`、`component-return.js`、`openmetadata-embedded-mode.js`、`component-embedded.css` |
-| `superset-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_SUPERSET_UPSTREAM` | `component-start.js`、`component-return.js`、`component-embedded.css` |
-| `doris-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_DORIS_UPSTREAM`、`PORTAL_SYSTEM_UPSTREAM`、`PORTAL_DORIS_ENTRY`、`PORTAL_DORIS_SERVICE_KEY` | `component-return.js`、`component-embedded.css`、`doris-session.html`、`doris-session.js` |
-| `dev/images/seatunnel-web-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_SEATUNNEL_ENTRY` | `component-return.js`、`component-embedded.css` |
+| `dolphinscheduler-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_DS_UPSTREAM` | `component-start.js`、`scheduler-project-check.js` |
+| `openmetadata-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_OM_UPSTREAM` | `component-start.js`、`openmetadata-embedded-mode.js` |
+| `superset-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_SUPERSET_UPSTREAM` | `component-start.js` |
+| `doris-proxy.conf.template` | `PORTAL_ORIGIN`、`PORTAL_DORIS_UPSTREAM`、`PORTAL_SYSTEM_UPSTREAM`、`PORTAL_DORIS_SERVICE_KEY` | `doris-session.html`、`doris-session.js` |
+| `dev/images/seatunnel-web-proxy.conf.template` | `PORTAL_ORIGIN` | 共用文件即可 |
 
-`PORTAL_*_ENTRY` 是会话失效后回跳的门户路由（相对 `PORTAL_ORIGIN`，形如 `/workflow/projects?target=scheduler-projects`），取值要和菜单 SQL 里对应入口的 `path` 与 `query` 一致。改了菜单路由就要同步改这里，否则用户会被丢到一个已经不存在或不属于他的菜单。缺变量时 `envsubst` 会把它替换成空串，回跳地址随之变坏，因此这些变量都必须显式提供。
+组件默认入口和已登记的原生路径由 `targets.json` 生成回跳配置。DolphinScheduler 会携带项目编号及可识别的运行实例编号。
 
-`sub_filter` 只在明文上生效，所有注入脚本的代理都对上游发 `Accept-Encoding: ""`。另外 nginx 的 `add_header` 不会被声明了自身 `add_header` 的 `location` 继承，所以每个 `location` 都各自重复了响应头，改动时不要只在 `server` 层级加一次。
+部署后访问 DolphinScheduler 的 `/portal/project-check.js` 和 OpenMetadata 的 `/portal/embedded-mode.js`，确认代理返回 JavaScript。项目检查九秒内未完成时，门户会显示项目列表。门户内嵌 OpenMetadata 固定为 AI 模式，模式切换在独立工作台上可用。
+
+`sub_filter` 只在明文上生效。Superset 的嵌入文档请求使用明文上游响应，其他请求转发浏览器的 `Accept-Encoding`。公共页面片段同时声明 CSP 和 `Vary`，允许组件同源页面及门户嵌入。自检脚本沿用上游 `script-src` 的响应 nonce。认证回调页使用独立规则。
+
+| 组件 | 本项目使用的嵌入方式 |
+| --- | --- |
+| DolphinScheduler | 原生工作台 iframe，CSS 收起全局外壳 |
+| SeaTunnel Web | 原生工作台 iframe，CSS 收起全局外壳 |
+| Doris | 原生 FE 页面 iframe，CSS 收起全局外壳 |
+| OpenMetadata | 使用组件原生 AI 模式，CSS 收起外壳 |
+| Superset | 独立看板使用官方 Embedded SDK 和 Guest Token，原生管理工作台采用 iframe 与 CSS |
+
+内嵌页启动时检查外壳结构和实际样式。出现不匹配时，工作台顶部显示告警，并提供「打开原生工作台」入口。开发 Compose 可运行 `node dev/local.mjs verify --files` 检查代理的挂载文件，`node dev/local.mjs verify` 验收登录与页面进入状态。
 
 ## 升级注意
 
-组件票据和会话在 Redis 里改用换行分隔的纯文本（`PortalBinding`）而不是嵌套对象，读取端遇到不认识的结构一律按无效处理。滚动升级前先清掉旧格式，否则已签发票据和已建立会话的组件页会重新走一次登录：`redis-cli --scan --pattern 'portal-doris:*' | xargs -r redis-cli del`，`portal-seatunnel:*` 同理。门户侧的 `data-portal.targets` 里含 `{project}` 占位符的入口不能直接开票据，必须先在工作台选好项目。
+组件票据和会话用 `StringRedisTemplate` 写入 Redis。票据通过 Redis 6.2 起提供的 `GETDEL` 一次性消费。读取端兼容上一版封装成 JSON 字符串的值，无法识别的值按会话失效处理。旧键按原有过期时间回收。Doris 和 SeaTunnel Web 的票据目标使用具体的本地路径。DolphinScheduler 通过选定项目解析其原生路径中的 `{project}`。
 
 ## Superset 原生工作台
 

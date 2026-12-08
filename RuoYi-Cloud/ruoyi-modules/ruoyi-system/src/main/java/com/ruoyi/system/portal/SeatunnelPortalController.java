@@ -2,11 +2,12 @@ package com.ruoyi.system.portal;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.web.domain.AjaxResult;
-import com.ruoyi.common.redis.service.RedisService;
 import com.ruoyi.common.security.annotation.RequiresLogin;
 import com.ruoyi.common.security.utils.SecurityUtils;
 import com.ruoyi.system.api.model.LoginUser;
@@ -29,13 +29,13 @@ public class SeatunnelPortalController
     private static final String TICKET_PREFIX = "portal-seatunnel:ticket:";
 
     private final Settings settings;
-    private final RedisService redis;
+    private final StringRedisTemplate bindings;
     private final PortalService portal;
 
-    public SeatunnelPortalController(Settings settings, RedisService redis, PortalService portal)
+    public SeatunnelPortalController(Settings settings, StringRedisTemplate bindings, PortalService portal)
     {
         this.settings = settings;
-        this.redis = redis;
+        this.bindings = bindings;
         this.portal = portal;
     }
 
@@ -52,8 +52,8 @@ public class SeatunnelPortalController
         }
         String path = portal.ticketPath(target, "seatunnel");
         String ticket = UUID.randomUUID().toString();
-        redis.setCacheObject(TICKET_PREFIX + ticket, PortalBinding.encode(componentUserId.toString(), path),
-                30L, TimeUnit.SECONDS);
+        bindings.opsForValue().set(TICKET_PREFIX + ticket,
+                PortalBinding.encode(componentUserId.toString(), path), Duration.ofSeconds(30));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(AjaxResult.success(Map.of("ticket", ticket)));
     }
@@ -71,14 +71,20 @@ public class SeatunnelPortalController
         {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
         }
-        Object payload = redis.redisTemplate.opsForValue().getAndDelete(TICKET_PREFIX + ticket);
-        String[] binding = PortalBinding.decode(payload, 2);
+        String[] binding = PortalBinding.decode(bindings.opsForValue().getAndDelete(TICKET_PREFIX + ticket), 2);
         if (binding == null)
         {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("userId", Integer.valueOf(binding[0]), "path", binding[1]));
+        try
+        {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(Map.of("userId", Integer.valueOf(binding[0]), "path", binding[1]));
+        }
+        catch (NumberFormatException ex)
+        {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
+        }
     }
 
     @ConfigurationProperties("data-portal.seatunnel")

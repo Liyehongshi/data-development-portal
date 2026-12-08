@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import { Button, Col, DatePicker, Form, Row, Select, Space, theme } from 'antd';
 import moment from 'moment';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ interface AdvancedSearchFormProps {
 }
 const { RangePicker } = DatePicker;
 const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onReset }) => {
+  const text = useStreamMessages();
   const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [expand, setExpand] = useState(false);
@@ -61,27 +63,27 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
     >
       <Row gutter={24}>
         <Col span={6} key="1">
-          <Form.Item name="createTime" label="CreateTime">
+          <Form.Item name="createTime" label={text("createdAt")}>
             <RangePicker size="small" style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={4} key="2">
-          <Form.Item name="status" label="Status">
+          <Form.Item name="status" label={text("status")}>
             <Select
-              placeholder="Select..."
+              placeholder={text("select")}
               size="small"
               allowClear
               options={[
                 {
-                  label: 'RUNNING',
+                  label: text("running"),
                   value: 'RUNNING',
                 },
                 {
-                  label: 'COMPLETED',
+                  label: text("completed"),
                   value: 'COMPLETED',
                 },
                 {
-                  label: 'FAILED',
+                  label: text("failed"),
                   value: 'FAILED',
                 },
               ]}
@@ -89,9 +91,9 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           </Form.Item>
         </Col>
         <Col span={4} key="3">
-          <Form.Item name="sourceType" label="Source">
+          <Form.Item name="sourceType" label={text("source")}>
             <Select
-              placeholder="Select..."
+              placeholder={text("select")}
               size="small"
               options={dataSourceOption}
               allowClear
@@ -100,9 +102,9 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           </Form.Item>
         </Col>
         <Col span={4} key="4">
-          <Form.Item name="sinkType" label="Sink">
+          <Form.Item name="sinkType" label={text("sink")}>
             <Select
-              placeholder="Select..."
+              placeholder={text("select")}
               size="small"
               options={dataSourceOption}
               allowClear
@@ -115,10 +117,10 @@ const AdvancedSearchForm: React.FC<AdvancedSearchFormProps> = ({ onSearch, onRes
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <Space size="small">
               <Button type="primary" htmlType="submit" size="small" style={{ width: 70 }}>
-                Search
+                {text("search")}
               </Button>
               <Button onClick={handleReset} size="small" style={{ width: 70 }}>
-                Reset
+                {text("reset")}
               </Button>
               {/* <a style={{ fontSize: 12 }} onClick={() => setExpand(!expand)}>
                 <DownOutlined rotate={expand ? 180 : 0} /> 展开

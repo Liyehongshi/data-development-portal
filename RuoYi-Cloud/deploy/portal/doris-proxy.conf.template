@@ -1,11 +1,12 @@
-log_format data_portal_doris '$remote_addr [$time_local] $request_method $uri $status';
+log_format data_portal_doris '$remote_addr [$time_local] $request_method $uri $status upstream=$upstream_status';
 
-map $http_sec_fetch_dest $portal_embed_link {
-    default '';
-    iframe '<link rel="stylesheet" href="/portal/embedded.css">';
-}
+include /etc/nginx/portal/portal-embed-map.conf;
 
 server {
+    set $portal_embed_origin ${PORTAL_ORIGIN};
+    set $portal_embed_workspace doris;
+    set $portal_embed_return '<script defer src="/portal/target-routes.js"></script><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="$portal_doris_entry" data-workspace="doris"></script>';
+    include /etc/nginx/portal/portal-embed-assets.conf;
     listen 8080;
     server_name _;
     absolute_redirect off;
@@ -19,11 +20,6 @@ server {
     location = /portal/return.js {
         alias /usr/share/nginx/html/component-return.js;
         default_type application/javascript;
-    }
-
-    location = /portal/embedded.css {
-        alias /usr/share/nginx/html/component-embedded.css;
-        default_type text/css;
     }
 
     location = /portal/session {
@@ -93,10 +89,7 @@ server {
         proxy_set_header Authorization "";
         proxy_set_header Cookie "PALO_SESSION_ID=$cookie_PALO_SESSION_ID";
         proxy_set_header Accept-Encoding "";
-        add_header Vary Sec-Fetch-Dest always;
-        add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}"></script></head>';
-        sub_filter_once on;
+        include /etc/nginx/portal/portal-embed-page.conf;
         proxy_pass $doris;
     }
 
@@ -105,6 +98,6 @@ server {
         if ($http_sec_fetch_dest = iframe) {
             return 401 '<!doctype html><meta charset="utf-8"><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-require-session="true"></script>';
         }
-        return 302 ${PORTAL_ORIGIN}${PORTAL_DORIS_ENTRY};
+        return 302 ${PORTAL_ORIGIN}$portal_doris_entry;
     }
 }

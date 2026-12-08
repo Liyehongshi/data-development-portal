@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import MysqlIcon from '../data-source/icon/MysqlIcon';
 import OracleIcon from '../data-source/icon/OracleIcon';
 import { SendOutlined } from '@ant-design/icons';
@@ -55,6 +56,7 @@ const DataSourceSelector = ({
   style,
   dataSources = DEFAULT_DATA_SOURCES,
 }: DataSourceSelectorProps) => {
+  const text = useStreamMessages();
   const renderDataSourceOption = (dataSourceType: DataSourceType) => {
     const config = DATA_SOURCE_CONFIG[dataSourceType];
     if (!config) {
@@ -83,7 +85,7 @@ const DataSourceSelector = ({
     <Select
       showSearch
       value={value}
-      placeholder={`Select ${type} data source`}
+      placeholder={text("selectDataSource")}
       optionFilterProp="label"
       onChange={onChange}
       suffixIcon={<SendOutlined />}

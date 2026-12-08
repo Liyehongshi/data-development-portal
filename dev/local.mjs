@@ -3,6 +3,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { syncCatalog } from './portal-catalog.mjs'
+import { checkProxyFiles, componentOrigins, verifyPortal } from './portal-verify.mjs'
 
 const dev = fileURLToPath(new URL('./', import.meta.url))
 const stateDir = join(dev, '.state')
@@ -69,18 +71,25 @@ function prepare() {
   }
 }
 
-if (!['up', 'up-core', 'ps', 'down', 'check'].includes(action)) {
-  throw new Error('Use up, up-core, ps, down or check')
+if (!['up', 'up-core', 'ps', 'down', 'check', 'verify'].includes(action)) {
+  throw new Error('Use up, up-core, ps, down, check or verify')
 }
 
+if (['up', 'up-core', 'check', 'verify'].includes(action)) syncCatalog()
 prepare()
 const compose = ['compose', '--env-file', envFile]
 if (existsSync(overrides)) compose.push('--env-file', overrides)
 compose.push('-f', join(dev, 'compose.yml'))
 if (useComponents) compose.push('-f', join(dev, 'compose.components.yml'))
 
+if (action === 'verify') {
+  await verifyPortal({ compose, portal: portalOrigin, realmFile, args: process.argv.slice(3) })
+  process.exit(0)
+}
+
 if (action === 'up' || action === 'up-core') {
   if (useComponents) {
+    componentOrigins(compose)
     const defaultSeatunnelImage = 'data-development-portal/seatunnel-dev:3.1.0'
     const image = spawnSync('docker', [...compose, 'config', '--images', 'seatunnel'], { encoding: 'utf8' })
     if (image.error) throw image.error
@@ -96,6 +105,7 @@ if (action === 'up' || action === 'up-core') {
   console.log(`Local account: admin. Its password is DEV_INITIAL_PASSWORD in ${envFile}`)
   compose.push('up', '--build', '-d', '--wait', '--wait-timeout', '900')
 } else if (action === 'check') {
+  componentOrigins(compose)
   compose.push('config', '--quiet')
 } else {
   compose.push(action)
@@ -103,3 +113,7 @@ if (action === 'up' || action === 'up-core') {
 const result = spawnSync('docker', compose, { stdio: 'inherit' })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1
+if (action === 'up' && result.status === 0) {
+  // Re-read the command prefix without the Compose up arguments.
+  checkProxyFiles(compose.slice(0, compose.indexOf('up')))
+}

@@ -29,7 +29,7 @@ class PortalSessionController {
      * 票据只能落到本源的绝对路径。这里排除了反斜杠、空白、大括号和插入符等
      * URI.create 会直接拒绝的字符，避免配置写错时抛 500。
      */
-    private static final Pattern LANDING = Pattern.compile("/(?!/)[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]+");
+    private static final Pattern LANDING = Pattern.compile("/(?!/)[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]*");
 
     private final String origin;
     private final String serviceKey;

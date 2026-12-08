@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import { PlayCircleOutlined, StopOutlined } from "@ant-design/icons";
 import { Button, Divider } from "antd";
 import CustomPagination from "./CustomPagination";
@@ -20,6 +21,7 @@ const BottomActionBar: React.FC<BottomActionBarProps> = ({
   pagination,
   disabled = false,
 }) => {
+  const text = useStreamMessages();
   return (
     <div
       style={{
@@ -41,7 +43,7 @@ const BottomActionBar: React.FC<BottomActionBarProps> = ({
             disabled={disabled}
             icon={<PlayCircleOutlined />}
           >
-            Run
+            {text("bulkRun")}
           </Button>
           <Divider type="vertical" />
           <Button
@@ -53,7 +55,7 @@ const BottomActionBar: React.FC<BottomActionBarProps> = ({
             disabled={disabled}
             icon={<StopOutlined />}
           >
-            Stop
+            {text("bulkStop")}
           </Button>
         </div>
         <div style={{ marginRight: 30 }}>

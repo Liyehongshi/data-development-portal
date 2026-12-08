@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import DataSourceSelect, { generateCDCDataSourceOptions, generateDataSourceOptions } from "@/pages/batch-link-up/DataSourceSelect";
 import { Breadcrumb } from "antd";
 
@@ -19,6 +20,7 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
   onSourceChange,
   onTargetChange,
 }) => {
+  const text = useStreamMessages();
   return (
     <>
       <div className="jy-dc-ui-pro-header">
@@ -32,7 +34,7 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
                   </a>
                 ),
               },
-              { title: <span style={{ fontSize: 12 }}>Streaming Sync</span> },
+              { title: <span style={{ fontSize: 12 }}>{text("streaming")}</span> },
             ]}
           />
         </div>
@@ -45,8 +47,8 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
             <DataSourceSelect
               value={sourceType}
               onChange={onSourceChange}
-              placeholder="SOURCE"
-              prefix="SOURCE："
+              placeholder={text("selectSource")}
+              prefix={text("sourcePrefix")}
               dataSourceOptions={generateCDCDataSourceOptions()}
               width="48%"
             />
@@ -58,9 +60,9 @@ const WholeSyncHeader: React.FC<WholeSyncHeaderProps> = ({
             <DataSourceSelect
               value={targetType}
               onChange={onTargetChange}
-              placeholder="SINK"
+              placeholder={text("selectSink")}
                dataSourceOptions={generateDataSourceOptions()}
-              prefix="SINK："
+              prefix={text("sinkPrefix")}
               width="48%"
             />
           </div>

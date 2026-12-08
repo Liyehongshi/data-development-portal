@@ -34,7 +34,21 @@ node dev/local.mjs down
 
 通过 Keycloak 登录门户后，从二级菜单直接打开对应的功能页，门户会自动建立组件会话。页签内收起组件原有的全局导航。通过组件原生地址直接访问时仍可使用完整布局。
 
-在「工作流开发 → 项目管理」打开一个 DolphinScheduler 项目后，工作流定义、运行实例和任务实例使用当前浏览器页签记录的项目。需要预设时，可以在 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE`。
+默认菜单显示 10 个常用入口。使用页签中的「打开原生工作台」访问其他功能。需要在门户显示扩展菜单时，在 `dev/.env.local` 设置 `DEV_PORTAL_MENU_PROFILE=full` 后重新运行一键启动。
+
+`node dev/local.mjs verify --files` 检查代理文件。安装开发验收依赖后，可以运行完整验证或只验证某个入口。
+
+```shell
+npm ci --prefix dev
+node dev/local.mjs verify
+node dev/local.mjs verify --target=scheduler-definitions
+```
+
+验收使用本地开发 Keycloak 账号，使用 curl 检查 HTTP 入口与认证配置，再通过无头浏览器验证组件页面、登录跳转和嵌入外壳。涉及项目的验收会创建并清理临时项目。Windows 默认使用 Edge，其他系统可在 `dev` 目录运行 `npx playwright-core install chromium` 安装浏览器，也可用 `DEV_VERIFY_BROWSER` 指定已安装的 `chrome` 或 `msedge`。
+
+Windows PowerShell 禁止运行 `npm.ps1` 时，使用 `npm.cmd ci --prefix dev`。
+
+工作流定义、工作流关系、运行及任务实例、定时管理、项目概览、参数和偏好使用当前浏览器页签记录的项目。缺少有效项目时，页面会显示原生项目列表，选中项目后回到当前功能。需要预设时，可以在 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE`。
 
 从「数据查询 → SQL 查询」「集群信息」或「查询分析」进入时，门户开发管理员的身份会绑定到独立的 Doris `portal_doris_admin` 账号。数据库操作继续由 Doris 授权。完整开发环境的 Doris 控制台代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接。
 
@@ -42,7 +56,7 @@ node dev/local.mjs down
 
 在 SeaTunnel Web 的「数据源管理」选择「新增」，然后在「数据源类型」下拉列表中选择 Kafka。使用已有 Kafka 服务。开发环境的一键启动包含 SeaTunnel 的 Kafka 连接器，Broker 需要单独提供。填入容器能访问的地址，例如同一 Docker 网络中的 `kafka:9092`。多个地址用逗号分隔。连接协议默认为 PLAINTEXT，也可以选择 SSL。启用 SSL 时，Broker 证书需要受到 SeaTunnel Web 后端和 SeaTunnel 引擎各自的 Java 信任库信任。
 
-打开 Kafka 数据源的「读取消息」，或从「流式同步」的 SOURCE 下拉列表选择 Kafka，再点击「读取 Kafka」。选定 Topic 后，可以预览最多 20 条 UTF-8 消息。预览不提交消费位点。生成的 SeaTunnel 配置使用独立消费组，可从最早或最新可用位点读取，并输出到 SeaTunnel 控制台。工作台已内置 Kafka 客户端，默认开发镜像在构建时自动安装与引擎同版本的 Kafka 连接器。
+打开 Kafka 数据源的「读取消息」，或从「流式同步」的来源下拉列表选择 Kafka，再点击「读取 Kafka」。选定 Topic 后，可以预览最多 20 条 UTF-8 消息。预览不提交消费位点。生成的 SeaTunnel 配置使用独立消费组，可从最早或最新可用位点读取，并输出到 SeaTunnel 控制台。工作台已内置 Kafka 客户端，默认开发镜像在构建时自动安装与引擎同版本的 Kafka 连接器。
 
 ## 从组件源码构建
 
@@ -84,6 +98,18 @@ docker build -f src/main/docker/standalone-server.dockerfile -t portal-source/do
 ```
 
 ### OpenMetadata
+
+门户「数据资产」按 OpenMetadata AI 模式提供二级菜单。独立打开 OpenMetadata 时，可使用组件自带的导航和模式切换。
+
+| AI 模式导航 | 门户入口 | 页面数据 |
+| --- | --- | --- |
+| 主页、探索 | 资产主页、资产搜索 | 搜索、推荐和最近访问依赖已有资产和用户活动 |
+| 连接 | 连接与采集 | 数据服务在此登记。执行采集需要调度服务与数据源权限 |
+| 观测 | 数据质量、事件管理、观测告警、测试规则库 | 规则、执行结果、事件与告警由组件单独配置或生成 |
+| 数据治理 | 术语表、本体模型、标签分类、数据指标、治理工作流 | 内容取决于已有治理配置和当前用户权限 |
+| 市场 | 数据市场、数据域、数据产品 | 内容由用户创建和发布 |
+| 上下文中心 | 上下文中心、AI 上下文、上下文文章、上下文文档、上下文记忆、上下文归档 | 文档、记忆及归档由用户维护 |
+| 血缘关系 | 全局血缘 | 图谱依赖已采集或录入的血缘关系 |
 
 在 `components/openmetadata` 下使用 JDK 21 和 Maven，准备上游仓库要求的前端工具链。 [上游构建脚本](../components/openmetadata/docker/run_local_docker_common.sh)
 

@@ -1,9 +1,6 @@
 log_format data_portal_metadata '$remote_addr [$time_local] $request_method $uri $status';
 
-map $http_sec_fetch_dest $portal_embed_link {
-    default '';
-    iframe '<link rel="stylesheet" href="/portal/embedded.css">';
-}
+include /etc/nginx/portal/portal-embed-map.conf;
 
 map $http_sec_fetch_dest $portal_mode_script {
     default '';
@@ -11,6 +8,10 @@ map $http_sec_fetch_dest $portal_mode_script {
 }
 
 server {
+    set $portal_embed_origin ${PORTAL_ORIGIN};
+    set $portal_embed_workspace metadata;
+    set $portal_embed_return '<script defer src="/portal/target-routes.js"></script><script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="$portal_metadata_entry" data-workspace="metadata"></script>';
+    include /etc/nginx/portal/portal-embed-assets.conf;
     listen 8080;
     server_name _;
     access_log /var/log/nginx/access.log data_portal_metadata;
@@ -25,11 +26,6 @@ server {
         alias /usr/share/nginx/html/component-return.js;
         default_type application/javascript;
         add_header Cache-Control no-store;
-    }
-
-    location = /portal/embedded.css {
-        alias /usr/share/nginx/html/component-embedded.css;
-        default_type text/css;
     }
 
     location = /portal/embedded-mode.js {
@@ -51,7 +47,7 @@ server {
         proxy_hide_header Referrer-Policy;
         add_header Referrer-Policy no-referrer always;
         add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="${PORTAL_OM_ENTRY}"></script></head>';
+        sub_filter '</head>' '<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="$portal_metadata_entry"></script></head>';
         sub_filter_once on;
     }
 
@@ -60,10 +56,7 @@ server {
         proxy_set_header Host $http_host;
         proxy_set_header Accept-Encoding "";
         proxy_set_header X-Forwarded-Proto $scheme;
-        add_header Content-Security-Policy "frame-ancestors ${PORTAL_ORIGIN}" always;
-        add_header Vary Sec-Fetch-Dest always;
         sub_filter '<head>' '<head>$portal_mode_script';
-        sub_filter '</head>' '$portal_embed_link<script defer src="/portal/return.js" data-portal-origin="${PORTAL_ORIGIN}" data-portal-entry="${PORTAL_OM_ENTRY}"></script></head>';
-        sub_filter_once on;
+        include /etc/nginx/portal/portal-embed-page.conf;
     }
 }

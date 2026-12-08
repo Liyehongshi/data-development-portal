@@ -10,8 +10,8 @@ import { LinkOutlined } from "@ant-design/icons";
 import type { Settings as LayoutSettings } from "@ant-design/pro-components";
 import { SettingDrawer } from "@ant-design/pro-components";
 import "@ant-design/v5-patch-for-react-19";
-import type { RequestConfig, RunTimeLayoutConfig } from "@umijs/max";
-import { getLocale, history, Link, setLocale } from "@umijs/max";
+import type { RequestConfig, RunTimeLayoutConfig, RuntimeConfig } from "@umijs/max";
+import { history, Link } from "@umijs/max";
 import defaultSettings from "../config/defaultSettings";
 import { errorConfig } from "./requestErrorConfig";
 import HttpUtils from "./utils/HttpUtils";
@@ -19,6 +19,11 @@ import { Knowledge } from "./components/RightContent";
 
 const isDev = process.env.NODE_ENV === "development";
 const loginPath = '/login';
+
+export const locale: RuntimeConfig["locale"] =
+  typeof window !== "undefined" && window.parent !== window
+    ? { getLocale: () => "zh-CN" }
+    : {};
 
 /**
  * @see https://umijs.org/docs/api/runtime-config#getinitialstate
@@ -29,9 +34,6 @@ export async function getInitialState(): Promise<{
   loading?: boolean;
   fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
 }> {
-  if (window.parent !== window && getLocale() !== "zh-CN") {
-    setLocale("zh-CN", false);
-  }
   const fetchUserInfo = async () => {
     try {
       const msg = await HttpUtils.get<API.CurrentUser | undefined>("/api/v1/users/currentUser");

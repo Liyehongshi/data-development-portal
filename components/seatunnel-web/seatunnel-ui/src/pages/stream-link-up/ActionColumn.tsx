@@ -1,3 +1,4 @@
+import { useStreamMessages } from "@/pages/stream-link-up/useStreamMessages";
 import { DownOutlined } from "@ant-design/icons";
 import { Dropdown, Modal, Popconfirm, Space, message } from "antd";
 // import CreateModal from '../modal/CreateModal';
@@ -21,6 +22,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
   cbk,
   goDetail,
 }) => {
+  const text = useStreamMessages();
   const ref = useRef<any>(null);
   console.log(record);
   const handleExecute = () => {
@@ -52,17 +54,10 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
 
   const handleDeleteTask = async (record: any) => {
     confirm({
-      title: "Confirm delete ?",
+      title: text("deleteTask"),
       centered: true,
-      content: (
-        <span>
-          Are you sure you want to delete the task [
-          <span style={{ color: "orange" }}> {record.jobName} </span>
-          ]?
-          <br />
-        </span>
-      ),
-      okText: "Delete",
+      content: text("deleteConfirm", { name: record.jobName }),
+      okText: text("delete"),
       okType: "primary",
       okButtonProps: {
         size: "small",
@@ -76,7 +71,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
         if (record?.id) {
           doDeleteDataSource(record?.id);
         } else {
-          message.error("id is not exist");
+          message.error(text("missingTaskId"));
         }
       },
     });
@@ -109,44 +104,44 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
       <Space size="middle">
         {record?.status === "RUNNING" ? (
           <Popconfirm
-            title="Stop Task"
+            title={text("stopTask")}
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure stop this task?
+                {text("stopConfirm")}
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText={text("confirm")}
+            cancelText={text("cancel")}
             onConfirm={handleStop}
           >
-            <a style={{ fontWeight: 500 }}>Stop</a>
+            <a style={{ fontWeight: 500 }}>{text("stop")}</a>
           </Popconfirm>
         ) : (
           <Popconfirm
-            title="Run Task"
+            title={text("runTask")}
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure to run this task?
+                {text("runConfirm")}
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText={text("confirm")}
+            cancelText={text("cancel")}
             onConfirm={handleExecute}
           >
-            <a style={{ fontWeight: 500 }}>Run</a>
+            <a style={{ fontWeight: 500 }}>{text("run")}</a>
           </Popconfirm>
         )}
 
         {record?.scheduleStatus === "RUNNING" ? (
           <Popconfirm
-            title="Scheduled Task"
+            title={text("schedule")}
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure offline this scheduled task?
+                {text("disableScheduleConfirm")}
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText={text("confirm")}
+            cancelText={text("cancel")}
             onConfirm={async () => {
               if (record?.taskScheduleId) {
                 const response = await taskScheduleApi.stopSchedule(
@@ -154,7 +149,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
                 );
                 if (response?.code === 0) {
                   cbk();
-                  message.success("Offline Success");
+                  message.success(text("scheduleDisabled"));
                 } else {
                   message.error(response?.message);
                 }
@@ -163,18 +158,18 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
               }
             }}
           >
-            <a style={{ fontWeight: 500 }}>Disable</a>
+            <a style={{ fontWeight: 500 }}>{text("disableSchedule")}</a>
           </Popconfirm>
         ) : (
           <Popconfirm
-            title="Scheduled Task"
+            title={text("schedule")}
             description={
               <div style={{ marginRight: 12 }}>
-                Are you sure online this scheduled task?
+                {text("enableScheduleConfirm")}
               </div>
             }
-            okText="Yes"
-            cancelText="No"
+            okText={text("confirm")}
+            cancelText={text("cancel")}
             onConfirm={async () => {
               if (record?.taskScheduleId) {
                 const response = await taskScheduleApi.startSchedule(
@@ -182,7 +177,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
                 );
                 if (response?.code === 0) {
                   cbk();
-                  message.success("Online Success");
+                  message.success(text("scheduleEnabled"));
                 } else {
                   message.error(response?.message);
                 }
@@ -191,7 +186,7 @@ const ActionColumn: React.FC<ActionColumnProps> = ({
               }
             }}
           >
-            <a style={{ fontWeight: 500 }}>Enable</a>
+            <a style={{ fontWeight: 500 }}>{text("enableSchedule")}</a>
           </Popconfirm>
         )}
 

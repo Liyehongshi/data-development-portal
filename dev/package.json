@@ -1,0 +1,7 @@
+{
+  "name": "data-portal-dev-tools",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

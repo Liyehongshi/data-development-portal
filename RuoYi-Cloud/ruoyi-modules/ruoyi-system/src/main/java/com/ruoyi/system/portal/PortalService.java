@@ -47,6 +47,11 @@ public class PortalService
     public Entry entry(String target, String project, String instance)
     {
         PortalProperties.Target destination = getTarget(target);
+        if (StringUtils.isNotBlank(instance)
+                && (!"scheduler-runs".equals(target) || !validInstance(instance)))
+        {
+            throw new ServiceException("运行实例标识无效");
+        }
         PortalProperties.Workspace workspace = settings.workspaces().get(destination.workspace());
         if (workspace == null || StringUtils.isBlank(workspace.origin()))
         {
@@ -66,6 +71,15 @@ public class PortalService
         {
             return new Entry("unconfigured", null, null, null, null, null, null, null);
         }
+        String ticketService = switch (destination.workspace())
+        {
+            case "seatunnel", "doris" -> destination.workspace();
+            default -> null;
+        };
+        if (ticketService != null)
+        {
+            path = ticketPath(target, ticketService);
+        }
         String login = StringUtils.isBlank(workspace.loginPath()) ? null : localUrl(origin, workspace.loginPath());
         String projectCode = null;
         String projectPicker = null;
@@ -82,18 +96,15 @@ public class PortalService
         }
         if (StringUtils.isNotBlank(instance))
         {
-            if (!"scheduler-runs".equals(target) || !instance.matches("[1-9][0-9]{0,17}"))
-            {
-                throw new ServiceException("运行实例标识无效");
-            }
             path = path.replaceFirst("/$", "") + "/" + instance;
         }
-        String ticketService = switch (destination.workspace())
-        {
-            case "seatunnel", "doris" -> destination.workspace();
-            default -> null;
-        };
         return new Entry("frame", localUrl(origin, path), login, origin, null, ticketService, projectCode, projectPicker);
+    }
+
+    private static boolean validInstance(String instance)
+    {
+        return instance.matches("[1-9][0-9]{0,18}")
+                && (instance.length() < 19 || instance.compareTo(Long.toString(Long.MAX_VALUE)) <= 0);
     }
 
     String ticketPath(String target, String workspace)
@@ -104,7 +115,7 @@ public class PortalService
         {
             throw new ServiceException("入口与组件不匹配");
         }
-        if (path.indexOf('{') >= 0)
+        if (path.indexOf('{') >= 0 || path.indexOf('}') >= 0)
         {
             throw new ServiceException("该入口需要先选择项目，无法用组件票据直接打开");
         }
@@ -279,7 +290,15 @@ public class PortalService
 
     private static String localPath(String path)
     {
-        URI target = URI.create(path);
+        URI target;
+        try
+        {
+            target = URI.create(path);
+        }
+        catch (IllegalArgumentException ex)
+        {
+            throw new ServiceException("原生工作台路径无效");
+        }
         if (!path.startsWith("/") || path.startsWith("//") || target.getRawAuthority() != null
                 || path.indexOf('\\') >= 0 || target.isAbsolute())
         {

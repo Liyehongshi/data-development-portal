@@ -5,6 +5,7 @@ import pages from './zh-CN/pages';
 import pwa from './zh-CN/pwa';
 import settingDrawer from './zh-CN/settingDrawer';
 import settings from './zh-CN/settings';
+import streamSync from './zh-CN/streamSync';
 
 export default {
   'navBar.lang': '语言',
@@ -15,6 +16,7 @@ export default {
   'app.welcome.link.fetch-blocks': '获取全部区块',
   'app.welcome.link.block-list': '基于 block 开发，快速构建标准页面',
   ...pages,
+  ...streamSync,
   ...globalHeader,
   ...menu,
   ...settingDrawer,
