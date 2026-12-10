@@ -5,7 +5,17 @@
 | 若依权限 | 入口 | 组件侧权限 | 建议授予 |
 | --- | --- | --- | --- |
 | `portal:entry:scheduler-projects` | 工作流开发 | 项目成员按项目和操作授权 | 工作流开发人员 |
-| `portal:entry:metadata-search` | 数据资产 | 查看对应资产或功能的角色 | 资产消费者或数据治理人员 |
-| `portal:entry:report-workspace` | 分析报表 | 拥有对应对象访问权的角色，编辑需单独授权 | 报表用户或分析师 |
 | `portal:entry:seatunnel-home` | 数据集成 | 绑定可用的 SeaTunnel Web 用户并授予对应操作权限 | 数据集成人员 |
 | `portal:entry:doris-console` | 数据查询 | 绑定独立 Doris 账号，仅授予所需库表和操作权限 | 获准访问数据的查询人员 |
+
+## 操作权限
+
+入口权限默认只读。需要在角色管理中额外授予以下隐藏按钮权限，才能执行写操作或任务运行。
+
+| 若依权限 | 入口 | 操作范围 | 建议授予 |
+| --- | --- | --- | --- |
+| `portal:entry:scheduler-runs` | 工作流开发 | 历史运行实例兼容入口 | 工作流开发人员 |
+| `portal:seatunnel:datasource:write` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
+| `portal:seatunnel:job:write` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
+| `portal:seatunnel:job:execute` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
+| `portal:seatunnel:connector:install` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |

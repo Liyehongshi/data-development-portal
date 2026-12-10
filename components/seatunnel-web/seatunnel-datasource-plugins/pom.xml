@@ -21,6 +21,7 @@
         <module>seatunnel-datasource-mysql</module>
         <module>seatunnel-datasource-oracle</module>
         <module>seatunnel-datasource-pgsql</module>
+        <module>seatunnel-datasource-extended-jdbc</module>
     </modules>
 
 

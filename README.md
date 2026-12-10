@@ -11,15 +11,15 @@
 | 入口 | 功能 |
 | --- | --- |
 | 工作台首页 | 在配置项目和令牌后，从 DolphinScheduler 读取近期运行记录 |
-| 数据集成 | 数据源管理、批量同步、流式同步。Kafka 读取可从数据源或流式同步进入 |
+| 数据集成 | 自研数据源（MySQL、Oracle、PostgreSQL、Doris、StarRocks、ClickHouse、SQL Server、Kafka、MongoDB、Redis）、Connector 参数表单、表目录与字段预览、多表/正则/精准/整库匹配、离线同步、Kafka 与 MySQL CDC 实时提交/停止/日志/状态回写、任务历史、运行实例、指标和 Connector Catalog 页面；原生工作台保留为图形 DAG 和高级操作回退 |
 | 工作流开发 | 项目管理、工作流定义、运行实例 |
 | 数据查询 | SQL 查询 |
 | 数据资产 | 资产搜索、全局血缘。门户内使用 OpenMetadata AI 模式 |
 | 分析报表 | 看板管理。单个看板可按需配置嵌入 |
 
-先在门户完成一次 Keycloak 登录，再从左侧一级菜单打开组件工作台。DolphinScheduler、OpenMetadata 和 Superset 复用现有 OIDC 会话，SeaTunnel Web 和 Doris 通过门户短期票据建立组件会话。若依控制入口权限，各组件按自身角色和绑定账号授权业务操作。
+先在门户完成一次 Keycloak 登录，再从左侧一级菜单打开组件工作台。DolphinScheduler、OpenMetadata 和 Superset 复用现有 OIDC 会话，SeaTunnel Web 和 Doris 通过门户短期票据建立组件会话。数据集成中心复用 SeaTunnel Web 业务 API、元数据库和 Zeta Engine，不另建同步引擎或业务库；需要图形 DAG、驱动上传或其它高级操作时仍可打开原生工作台。若依控制入口权限，各组件按自身角色和绑定账号授权业务操作。
 
-门户左侧提供五个组件一级入口。数据集成对应 SeaTunnel Web，工作流开发对应 DolphinScheduler，数据查询对应 Doris，数据资产对应 OpenMetadata，分析报表对应 Superset。进入后使用组件左栏切换功能。OpenMetadata 在门户中固定为 AI 模式。 [授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
+当前门户左侧只显示数据集成、工作流开发、数据查询三个一级入口。数据集成对应 SeaTunnel Web，工作流开发对应 DolphinScheduler，数据查询对应 Doris。数据资产与分析报表的配置仍然保留，但在 OpenMetadata 和 Superset 启用前默认隐藏。 [授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
 
 工作流开发打开项目列表。选中项目后可从 DolphinScheduler 左栏进入工作流定义、实例和定时管理。已有工作流深链接在缺少项目或项目失效时仍会引导用户选择项目。
 
@@ -103,12 +103,13 @@ node dev/local.mjs ps
 | --- | --- |
 | 容器状态 | 常驻服务为 `running`，有健康检查的服务就绪后为 `healthy`。一次性初始化服务执行成功后会以状态码 0 退出，可在 Docker 容器列表中查看 |
 | 核心门户 | 页面打开，Keycloak 登录后能看到若依菜单。尚未连接的组件入口会提示尚未配置 |
-| 完整工作台 | 在同一浏览器会话中打开五个组件。首次登录在 Keycloak 完成，随后从门户进入工作台时会自动建立组件会话 |
+| 完整门户入口 | 在同一浏览器会话中打开数据集成、工作流开发、数据查询三个默认入口。首次登录在 Keycloak 完成，随后从门户进入工作台时会自动建立组件会话 |
+| 可选组件 | OpenMetadata 和 Superset 默认隐藏；启用后分别验证资产搜索和看板嵌入 |
 | 组件功能 | 用测试数据单独验证任务、查询、搜索或看板。看板嵌入、资产采集和首页最近运行记录需要各自的配置 |
 
-默认从本仓库源码构建若依前后端和 SeaTunnel Web。SeaTunnel 引擎使用官方二进制包并在构建时安装 Kafka 连接器，DolphinScheduler、OpenMetadata 和 Doris 使用指定版本的镜像，Superset 在上游镜像上增加 OIDC 和 Doris 连接依赖。各组件的源码目录可用于阅读和单独开发，镜像切换方法见 [本地开发说明](dev/README.md)。
+默认从本仓库源码构建若依前后端和 SeaTunnel Web。SeaTunnel 引擎使用官方二进制包，并按 [连接器清单](dev/images/seatunnel-connectors.txt) 在镜像构建时预装 JDBC、Kafka、CDC、Doris、文件、HTTP、Elasticsearch、Redis、MongoDB 等常用 Connector。Docker 会复用已构建的下载层，只有清单变化、首次构建或强制无缓存构建时才重新下载。DolphinScheduler、OpenMetadata 和 Doris 使用指定版本的镜像，Superset 在上游镜像上增加 OIDC 和 Doris 连接依赖。各组件的源码目录可用于阅读和单独开发，镜像切换方法见 [本地开发说明](dev/README.md)。
 
-Kafka 读取使用外部 Broker。连接测试需要填写工作台容器能访问的 Broker 地址和协议。表单和读取步骤见 [本地开发说明](dev/README.md#读取-kafka)。
+Kafka 读取使用外部 Broker。数据源表单保存 `bootstrap.servers` 和 `securityProtocol`，任务编辑器提供 Topic、消费组、起始位点和消息格式；连接测试需要填写工作台容器能访问的 Broker 地址和协议。表单和读取步骤见 [本地开发说明](dev/README.md#读取-kafka)。
 
 ### 4. 排查与停止
 
@@ -116,6 +117,19 @@ Kafka 读取使用外部 Broker。连接测试需要填写工作台容器能访�
 - 若依能登录但组件打不开时，先确认已启动完整模式，再检查是否建立了统一身份会话、该账号是否有门户菜单权限和对应组件权限。
 - Kafka 提示连接失败时，检查 Broker 是否已经运行、SeaTunnel Web 容器能否解析 Broker 地址，以及 Broker 对客户端公布的地址在容器里是否可达。
 - 停止学习环境时运行 `node dev/local.mjs down`。数据卷会保留，下次仍可使用。各端口和独立配置项见 [本地开发说明](dev/README.md)。
+
+## 实时同步
+
+数据集成中心的“实时同步”支持 Kafka JSON Source 或 MySQL CDC 到 Doris，并在若依页面提交 Zeta、查看最新实例状态和 Engine 作业编号、打开实例日志以及停止运行。读取同一 MySQL 的并发 CDC 任务会自动使用不同 `server-id`；同一流定义已有活动实例时会拒绝重复提交。
+
+Kafka 实时任务从专用 Topic 列表选择来源，不再使用 JDBC 表匹配控件；Doris 目标表单独填写，不能默认复用 Topic 名。Kafka 实时任务还需要填写消息字段 Schema，例如 `{"order_id":"bigint","customer_name":"string","amount":"decimal(10,2)","event_time":"timestamp"}`。缺少 Schema 时 Kafka Source 会把整条消息作为 `content` 字符串，无法按列写入 Doris。真实 Kafka→Doris 验收命令：
+
+```powershell
+node dev/seatunnel-kafka-stream-doris.e2e.mjs
+node dev/seatunnel-kafka-stream-editor.e2e.mjs
+```
+
+MySQL CDC 实时任务要求 MySQL 开启 `log_bin`、使用 `ROW` binlog，并授予 CDC 账号复制权限。当前页面覆盖常用单表、正则、精准和整库匹配；复杂多源 DAG、Savepoint 与恢复仍从原生工作台操作。
 
 ## 如何用它学习开源项目
 
@@ -156,6 +170,7 @@ Kafka 读取使用外部 Broker。连接测试需要填写工作台容器能访�
 | [components](components/) | 六个数据组件的上游源码及本地适配 |
 | [dev](dev/) 与 [.run](.run/) | Docker Compose、镜像构建和 IDEA 启动配置 |
 | [openspec](openspec/) | 需求、设计和任务记录 |
+| [开发辅助工具](docs/development-tools.md) | OpenSpec、CodeGraph、CodeRabbit、OpenCode、Diffblue Agents 和 QAT CLI 的安装与使用 |
 
 在独立环境中复用配置时，请参阅 [门户部署与认证说明](RuoYi-Cloud/deploy/portal/README.md)。
 

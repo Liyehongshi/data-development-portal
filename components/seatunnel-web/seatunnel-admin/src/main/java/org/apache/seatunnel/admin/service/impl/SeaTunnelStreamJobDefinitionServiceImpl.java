@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.List;
 
 @Service
@@ -39,6 +40,7 @@ public class SeaTunnelStreamJobDefinitionServiceImpl
         if (dto == null) {
             throw new IllegalArgumentException("Job definition DTO cannot be null");
         }
+        applyStreamDefaults(dto);
 
         SeatunnelStreamJobDefinitionPO po = ConvertUtil.sourceToTarget(dto, SeatunnelStreamJobDefinitionPO.class);
         long id = CodeGenerateUtils.getInstance().genCode();
@@ -65,6 +67,7 @@ public class SeaTunnelStreamJobDefinitionServiceImpl
         if (existingPO == null) {
             throw new RuntimeException("Job definition not found for ID: " + id);
         }
+        applyStreamDefaults(dto);
 
         SeatunnelStreamJobDefinitionPO po = ConvertUtil.sourceToTarget(dto, SeatunnelStreamJobDefinitionPO.class);
         po.setId(id);
@@ -127,7 +130,23 @@ public class SeaTunnelStreamJobDefinitionServiceImpl
         if (dto == null || dto.getJobDefinitionInfo() == null) {
             throw new IllegalArgumentException("Job definition info cannot be null");
         }
+        applyStreamDefaults(dto);
         return seatunnelJobInstanceService.buildHoconConfigWithStream(dto);
+    }
+
+    private void applyStreamDefaults(SeatunnelStreamJobDefinitionDTO dto) {
+        if (StringUtils.isBlank(dto.getJobType())) {
+            dto.setJobType("STREAMING");
+        }
+        if (dto.getClientId() == null) {
+            dto.setClientId(ThreadLocalRandom.current().nextLong(6500L, 2000000001L));
+        }
+        if (dto.getCheckpointInterval() == null) {
+            dto.setCheckpointInterval(30000L);
+        }
+        if (dto.getCheckpointTimeout() == null) {
+            dto.setCheckpointTimeout(30000L);
+        }
     }
 
     /**
@@ -156,7 +175,11 @@ public class SeaTunnelStreamJobDefinitionServiceImpl
             }
             String tablesStr = String.join(",", tableList);
             po.setSourceTable(tablesStr);
-            po.setSinkTable(tablesStr);
+            String targetTable = target.getString("tableName");
+            if (StringUtils.isBlank(targetTable)) {
+                targetTable = target.getString("table");
+            }
+            po.setSinkTable(StringUtils.isBlank(targetTable) ? tablesStr : targetTable);
         } catch (JSONException e) {
             throw new IllegalArgumentException("Invalid job definition info for wholeSync: " + e.getMessage(), e);
         }

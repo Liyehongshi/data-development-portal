@@ -88,7 +88,7 @@ public class SeatunnelPortalController
     }
 
     @ConfigurationProperties("data-portal.seatunnel")
-    public record Settings(String serviceKey, Map<Long, Integer> users)
+    public record Settings(String apiUrl, String portalOrigin, String serviceKey, Map<Long, Integer> users)
     {
         public Settings
         {

@@ -11,6 +11,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.seatunnel.admin.dao.DataSourceMapper;
 import org.apache.seatunnel.admin.service.DataSourceService;
 import org.apache.seatunnel.admin.service.KafkaReader;
+import org.apache.seatunnel.admin.service.NonJdbcDataSourceConnector;
 import org.apache.seatunnel.communal.ConnectionParam;
 import org.apache.seatunnel.communal.DbType;
 import org.apache.seatunnel.communal.bean.dto.DataSourceDTO;
@@ -39,9 +40,11 @@ import java.util.stream.Collectors;
 @Service
 public class DataSourceServiceImpl extends ServiceImpl<DataSourceMapper, DataSourcePO> implements DataSourceService {
     private final KafkaReader kafkaReader;
+    private final NonJdbcDataSourceConnector nonJdbcConnector;
 
-    public DataSourceServiceImpl(KafkaReader kafkaReader) {
+    public DataSourceServiceImpl(KafkaReader kafkaReader, NonJdbcDataSourceConnector nonJdbcConnector) {
         this.kafkaReader = kafkaReader;
+        this.nonJdbcConnector = nonJdbcConnector;
     }
 
     @Override
@@ -89,6 +92,9 @@ public class DataSourceServiceImpl extends ServiceImpl<DataSourceMapper, DataSou
             String kafkaParams = kafkaReader.connectionParams(params);
             dataSource.setConnectionParams(kafkaParams);
             dataSource.setOriginalJson(kafkaParams);
+        } else if (nonJdbcConnector.supports(dto.getDbType())) {
+            dataSource.setConnectionParams(nonJdbcConnector.connectionParams(dto.getDbType(), params));
+            dataSource.setOriginalJson(params);
         } else {
             dataSource.setConnectionParams(JSONUtils.toJsonString(DataSourceUtils.buildConnectionParams(dto.getDbType(), params)));
             dataSource.setOriginalJson(params);
@@ -111,7 +117,11 @@ public class DataSourceServiceImpl extends ServiceImpl<DataSourceMapper, DataSou
         // Extract JDBC URL and environment description
         records.forEach(item -> {
             JSONObject json = JSON.parseObject(item.getConnectionParams());
-            item.setJdbcUrl(json.getString(item.getDbType() == DbType.KAFKA ? "bootstrapServers" : "url"));
+            item.setJdbcUrl(switch (item.getDbType()) {
+                case KAFKA -> json.getString("bootstrapServers");
+                case MONGO, REDIS -> nonJdbcConnector.displayAddress(item.getDbType(), item.getConnectionParams());
+                default -> json.getString("url");
+            });
             if (item.getEnvironment() != null) {
                 item.setEnvironmentName(item.getEnvironment().getDescription());
             }
@@ -244,6 +254,9 @@ public class DataSourceServiceImpl extends ServiceImpl<DataSourceMapper, DataSou
     private boolean checkConnectionParams(DbType dbType, String json) {
         if (dbType == DbType.KAFKA) {
             return kafkaReader.checkConnection(json);
+        }
+        if (nonJdbcConnector.supports(dbType)) {
+            return nonJdbcConnector.checkConnection(dbType, json);
         }
         return checkConnection(dbType, DataSourceUtils.buildConnectionParams(dbType, json));
     }

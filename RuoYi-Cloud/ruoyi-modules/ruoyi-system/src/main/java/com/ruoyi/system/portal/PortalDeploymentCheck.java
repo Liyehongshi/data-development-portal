@@ -61,8 +61,15 @@ class PortalDeploymentCheck implements ApplicationRunner
     private boolean validMenu(String target, Long menuId)
     {
         var menu = menuId == null ? null : menus.selectMenuById(menuId);
-        if (menu == null || !"portal/workspace/index".equals(menu.getComponent())
-                || !("portal:entry:" + target).equals(menu.getPerms()))
+        if (menu == null || !("portal:entry:" + target).equals(menu.getPerms()))
+        {
+            return false;
+        }
+        if ("F".equals(menu.getMenuType()) && StringUtils.isBlank(menu.getComponent()))
+        {
+            return true;
+        }
+        if (!supportedComponent(target, menu.getComponent()))
         {
             return false;
         }
@@ -75,6 +82,13 @@ class PortalDeploymentCheck implements ApplicationRunner
         {
             return false;
         }
+    }
+
+    private static boolean supportedComponent(String target, String component)
+    {
+        return "portal/workspace/index".equals(component)
+                || ("scheduler-projects".equals(target) && "data-development/index".equals(component))
+                || ("seatunnel-home".equals(target) && "data-integration/index".equals(component));
     }
 
     private static boolean validOrigin(String origin)

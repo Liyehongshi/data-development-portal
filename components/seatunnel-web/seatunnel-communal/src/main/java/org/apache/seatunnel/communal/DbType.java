@@ -15,7 +15,13 @@ public enum DbType {
     MYSQL("MYSQL", "MYSQL", "MYSQL"),
     ORACLE("ORACLE", "ORACLE", "ORACLE"),
     PGSQL("PGSQL", "PGSQL", "PGSQL"),
-    KAFKA("KAFKA", "KAFKA", "KAFKA");
+    DORIS("DORIS", "DORIS", "DORIS"),
+    STARROCKS("STARROCKS", "STARROCKS", "STARROCKS"),
+    CLICKHOUSE("CLICKHOUSE", "CLICKHOUSE", "CLICKHOUSE"),
+    SQLSERVER("SQLSERVER", "SQLSERVER", "SQLSERVER"),
+    KAFKA("KAFKA", "KAFKA", "KAFKA"),
+    MONGO("MONGO", "MONGODB", "MONGODB"),
+    REDIS("REDIS", "REDIS", "REDIS");
 
     private static final Map<String, DbType> DB_TYPE_MAP =
             Arrays.stream(DbType.values()).collect(toMap(DbType::getCode, Function.identity()));

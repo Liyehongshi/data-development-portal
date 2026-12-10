@@ -24,8 +24,13 @@ function validateCatalog() {
     if (!/^[a-z][a-z0-9-]+$/.test(name) || !workspaces[workspace] || Boolean(path) === Boolean(dashboardId)) errors.push(name)
     if (path?.includes('{project}') && workspace !== 'scheduler') errors.push(`${name}: {project} requires scheduler`)
     if (path && !path.startsWith('${') && !/^\/(?!\/)[-\w./?={}&]+$/.test(path)) errors.push(`${name}: invalid native path`)
-    if (!menu || !groupsById.has(menu.parent) || ids.has(menu.id)) errors.push(`${name}: requires a unique menu`)
-    else {
+    if (!menu || !groupsById.has(menu.parent)) {
+      errors.push(`${name}: requires a compatible menu reference`)
+    } else if (target.legacy) {
+      // Legacy targets keep a permission reference but never generate a visible menu.
+    } else if (ids.has(menu.id)) {
+      errors.push(`${name}: requires a unique menu`)
+    } else {
       const url = menuUrl(name).split('?')[0]
       if (routes.has(url)) errors.push(`${name}: duplicate route ${url}`)
       routes.add(url)
@@ -34,39 +39,49 @@ function validateCatalog() {
   }
   for (const [name, workspace] of Object.entries(workspaces)) {
     if (targets[workspace.default]?.workspace !== name) errors.push(`${name}: missing default target`)
+    for (const item of workspace.permissions || []) {
+      if (!/^[A-Za-z][A-Za-z0-9]+$/.test(item.name || '') || !/^portal:[a-z0-9:-]+$/.test(item.perms || '')) {
+        errors.push(`${name}: invalid permission menu`)
+      }
+      if (ids.has(item.id)) errors.push(`${name}: duplicate permission menu ${item.id}`)
+      else ids.add(item.id)
+    }
   }
   if (errors.length) throw new Error(`Portal catalog errors\n${errors.join('\n')}`)
 }
 
 function menuSql() {
   const rows = []
-  const roleMigrations = []
+  const menuIds = []
+  const adminPermissionIds = []
   for (const group of groups) {
+    const members = Object.entries(targets).filter(([, target]) => !target.legacy && target.menu.parent === group.id)
+    if (members.length !== 1) throw new Error(`${group.route}: requires exactly one menu`)
     rows.push(`  (${group.id}, ${sql(group.title)}, 0, ${group.order}, ${sql(group.route)}, NULL, '', ${sql(group.name)}, 1, 1, 'M', '0', '0', '', ${sql(group.icon)}, 'admin', NOW())`)
-    const members = Object.entries(targets).filter(([, target]) => target.menu.parent === group.id)
-      .sort(([, a], [, b]) => a.menu.order - b.menu.order)
-    const defaults = members.filter(([name, target]) => workspaces[target.workspace].default === name)
-    if (defaults.length !== 1) throw new Error(`${group.route}: requires exactly one visible workspace`)
-    const [[defaultName, defaultTarget]] = defaults
-    for (const [name, target] of members) {
-      const { menu, legacy } = target
-      const visible = name === defaultName
-      rows.push(`  (${menu.id}, ${sql(visible ? group.title : menu.title)}, ${menu.parent}, ${menu.order}, ${sql(menu.route)}, '${component}', ${sql(JSON.stringify({target: name}))}, ${sql(menu.name)}, 1, 1, 'C', '${visible ? 0 : 1}', '${legacy ? 1 : 0}', '${permission(name)}', ${sql(visible ? group.icon : menu.icon)}, 'admin', NOW())`)
-    }
-    const grants = members.filter(([, target]) => !target.legacy).map(([, target]) => target.menu.id)
-    const oldEntry = `EXISTS (SELECT 1 FROM sys_menu WHERE menu_id = ${defaultTarget.menu.id} AND menu_name = ${sql(defaultTarget.menu.title)})`
-    roleMigrations.push(`INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
-SELECT DISTINCT role_id, ${group.id} FROM sys_role_menu
-WHERE menu_id IN (${grants.join(', ')}) AND ${oldEntry};
-INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
-SELECT DISTINCT role_id, ${defaultTarget.menu.id} FROM sys_role_menu
-WHERE menu_id IN (${grants.join(', ')}) AND ${oldEntry};`)
+    menuIds.push(group.id)
+    const [name, target] = members[0]
+    const { menu } = target
+    const childComponent = target.component || component
+    rows.push(`  (${menu.id}, ${sql(group.title)}, ${menu.parent}, ${menu.order}, ${sql(menu.route)}, '${childComponent}', ${sql(JSON.stringify({target: name}))}, ${sql(menu.name)}, 1, 1, 'C', '0', '0', '${permission(name)}', ${sql(group.icon)}, 'admin', NOW())`)
+    menuIds.push(menu.id)
+    const workspaceName = Object.keys(workspaces).find(key => targets[workspaces[key].default]?.menu.parent === group.id)
+    const permissionMenus = workspaces[workspaceName]?.permissions || []
+    permissionMenus.forEach((item, index) => {
+      rows.push(`  (${item.id}, ${sql(item.title)}, ${group.id}, ${90 + index}, '', NULL, '', ${sql(item.name)}, 1, 1, 'F', '1', '0', ${sql(item.perms)}, '', 'admin', NOW())`)
+      adminPermissionIds.push(item.id)
+    })
   }
   const columns = ['menu_name', 'parent_id', 'order_num', 'path', 'component', 'query', 'route_name', 'is_frame', 'is_cache', 'menu_type', 'visible', 'status', 'perms', 'icon']
+  const generatedMenuIds = [...menuIds, ...adminPermissionIds]
+  const menuUnion = generatedMenuIds.map(id => `SELECT ${id} AS menu_id`).join(' UNION ALL ')
+  const adminGrants = [...menuIds, ...adminPermissionIds].map(id => `(1, ${id})`).join(', ')
   return `-- Generated by node dev/portal-catalog.mjs from targets.json.
 SET NAMES utf8mb4;
 START TRANSACTION;
-${roleMigrations.join('\n')}
+CREATE TEMPORARY TABLE portal_role_menu_grants AS
+SELECT DISTINCT role_id, menu_id FROM sys_role_menu WHERE menu_id BETWEEN 360801 AND 360999;
+DELETE FROM sys_role_menu WHERE menu_id BETWEEN 360801 AND 360999 OR menu_id = 4;
+DELETE FROM sys_menu WHERE menu_id BETWEEN 360801 AND 360999 OR menu_id = 4;
 INSERT INTO sys_menu (menu_id, ${columns.join(', ')}, create_by, create_time)
 VALUES
 ${rows.join(',\n')}
@@ -74,17 +89,30 @@ ON DUPLICATE KEY UPDATE
   ${columns.map(column => `${column} = VALUES(${column})`).join(',\n  ')},
   update_by = 'admin',
   update_time = NOW();
+INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
+SELECT grants.role_id, grants.menu_id FROM portal_role_menu_grants grants
+INNER JOIN (${menuUnion}) menus ON menus.menu_id = grants.menu_id;
+INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES ${adminGrants};
+DROP TEMPORARY TABLE portal_role_menu_grants;
 COMMIT;
 `
 }
 
 function configYaml() {
   const path = deployment + 'system-portal.yml'
+  const workspaceBlock = Object.entries(workspaces).map(([name, workspace]) => [
+    `    ${name}:`,
+    `      origin: \${PORTAL_${workspace.env}_ORIGIN:}`,
+    `      login-path: \${PORTAL_${workspace.env}_LOGIN_PATH:}`
+  ].join('\n')).join('\n')
   const block = Object.entries(targets).map(([name, target]) => [
     `    ${name}:`, `      workspace: ${target.workspace}`, `      menu-id: ${target.menu.id}`,
     ...(target.path ? [`      path: ${JSON.stringify(target.path)}`] : [`      dashboard-id: ${JSON.stringify(target.dashboardId)}`])
   ].join('\n')).join('\n')
-  const config = read(path)
+  let config = read(path)
+  const workspacesSection = /  workspaces:\n[\s\S]*?(?=  targets:)/
+  if (!workspacesSection.test(config)) throw new Error(`${path}: missing workspaces section`)
+  config = config.replace(workspacesSection, () => `  workspaces:\n${workspaceBlock}\n`)
   const section = /  targets:\n[\s\S]*?(?=  scheduler:\n    api-url:)/
   if (!section.test(config)) throw new Error(`${path}: missing targets section`)
   return config.replace(section, () => `  targets:\n${block}\n`)
@@ -115,7 +143,30 @@ function matrix() {
     const workspace = workspaces[target.workspace]
     return `| \`${permission(name)}\` | ${groupsById.get(target.menu.parent).title} | ${target.role || workspace.role} | ${target.audience || workspace.audience} |`
   })
-  return ['# 门户授权矩阵', '', '此表从入口清单生成。授予一级入口时同时选中对应的目录和入口菜单。组件账号只授予所需操作权限。受权用户仍可访问已隐藏的历史链接。', '', '| 若依权限 | 入口 | 组件侧权限 | 建议授予 |', '| --- | --- | --- | --- |', ...rows, ''].join('\n')
+  const permissionRows = Object.entries(workspaces).flatMap(([, workspace]) =>
+    (workspace.permissions || []).map(item => {
+      const target = targets[workspace.default]
+      return `| \`${item.perms}\` | ${groupsById.get(target.menu.parent).title} | ${item.scope || '门户 BFF 写或执行操作'} | ${workspace.audience} |`
+    })
+  )
+  return [
+    '# 门户授权矩阵',
+    '',
+    '此表从入口清单生成。授予一级入口时同时选中对应的目录和入口菜单。组件账号只授予所需操作权限。受权用户仍可访问已隐藏的历史链接。',
+    '',
+    '| 若依权限 | 入口 | 组件侧权限 | 建议授予 |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+    '',
+    '## 操作权限',
+    '',
+    '入口权限默认只读。需要在角色管理中额外授予以下隐藏按钮权限，才能执行写操作或任务运行。',
+    '',
+    '| 若依权限 | 入口 | 操作范围 | 建议授予 |',
+    '| --- | --- | --- | --- |',
+    ...permissionRows,
+    ''
+  ].join('\n')
 }
 
 export function syncCatalog(write = false) {

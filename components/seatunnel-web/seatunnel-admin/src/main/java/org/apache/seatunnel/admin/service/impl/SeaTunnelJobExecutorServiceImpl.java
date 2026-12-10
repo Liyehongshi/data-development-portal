@@ -3,8 +3,11 @@ package org.apache.seatunnel.admin.service.impl;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.seatunnel.admin.service.SeaTunnelJobExecutorService;
 import org.apache.seatunnel.admin.service.SeaTunnelJobInstanceService;
+import org.apache.seatunnel.admin.thirdparty.client.SeatunnelRestClient;
 import org.apache.seatunnel.admin.thirdparty.metrics.JobSubmitter;
 import org.apache.seatunnel.communal.bean.vo.SeatunnelJobInstanceVO;
+import org.apache.seatunnel.communal.enums.JobMode;
+import org.apache.seatunnel.communal.enums.JobStatus;
 import org.apache.seatunnel.communal.enums.RunMode;
 
 import org.springframework.stereotype.Service;
@@ -16,11 +19,14 @@ public class SeaTunnelJobExecutorServiceImpl implements SeaTunnelJobExecutorServ
 
     private final SeaTunnelJobInstanceService instanceService;
     private final JobSubmitter jobSubmitter;
+    private final SeatunnelRestClient restClient;
 
     public SeaTunnelJobExecutorServiceImpl(SeaTunnelJobInstanceService instanceService,
-                                           JobSubmitter jobSubmitter) {
+                                           JobSubmitter jobSubmitter,
+                                           SeatunnelRestClient restClient) {
         this.instanceService = instanceService;
         this.jobSubmitter = jobSubmitter;
+        this.restClient = restClient;
     }
 
 
@@ -39,6 +45,28 @@ public class SeaTunnelJobExecutorServiceImpl implements SeaTunnelJobExecutorServ
 
         return instanceId;
 
+    }
+
+    @Override
+    public Long jobExecuteStream(Long streamDefinitionId, RunMode runMode) {
+        SeatunnelJobInstanceVO instance = instanceService.createStream(streamDefinitionId, runMode);
+        jobSubmitter.submit(instance.getId(), instance.getJobConfig());
+        return instance.getId();
+    }
+
+    @Override
+    public Long jobStopStream(Long jobInstanceId, boolean stopWithSavepoint) {
+        SeatunnelJobInstanceVO instance = instanceService.selectById(jobInstanceId);
+        if (instance.getJobType() != JobMode.STREAMING) {
+            throw new IllegalArgumentException("Only streaming instances can be stopped here");
+        }
+        if (instance.getJobEngineId() == null) {
+            throw new IllegalStateException("Streaming instance has no Engine Job ID");
+        }
+
+        restClient.stopJob(instance.getJobEngineId(), stopWithSavepoint);
+        instanceService.updateStatusIfActive(jobInstanceId, JobStatus.CANCELING);
+        return jobInstanceId;
     }
 
     @Override

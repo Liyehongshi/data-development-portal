@@ -37,7 +37,7 @@ public class DataSourceDTO extends PaginationBaseDTO {
             description = "Data source type",
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "MYSQL",
-            allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "SQLSERVER", "CLICKHOUSE", "KAFKA", "ELASTICSEARCH", "REDIS", "MONGODB", "HIVE", "HDFS", "S3"}
+            allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "DORIS", "STARROCKS", "CLICKHOUSE", "SQLSERVER", "KAFKA", "ELASTICSEARCH", "REDIS", "MONGODB", "HIVE", "HDFS", "S3"}
     )
     private DbType dbType;
 

@@ -45,6 +45,16 @@ public class JobResultHandler {
     }
 
     /**
+     * Handle a job canceled by an explicit stop request.
+     *
+     * @param jobInstanceId job instance identifier
+     */
+    public void handleCanceled(Long jobInstanceId) {
+        updateStatus(jobInstanceId, JobStatus.CANCELED, "Stopped by user");
+        log.info("Job canceled. instanceId={}", jobInstanceId);
+    }
+
+    /**
      * Handle job failure caused by an exception.
      *
      * @param jobInstanceId job instance identifier

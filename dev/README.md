@@ -9,9 +9,12 @@
 ```shell
 node dev/local.mjs up
 node dev/local.mjs up-core
+node dev/local.mjs up-data
 node dev/local.mjs ps
 node dev/local.mjs down
 ```
+
+`up` 启动全部组件。`up-core` 只启动若依门户和基础服务。`up-data` 启动若依、DolphinScheduler、SeaTunnel 和 Doris，不启动 OpenMetadata 与 Superset，适合在内存有限时先开发数据集成和数据开发。对应验收命令为 `node dev/local.mjs verify-data`。
 
 运行 `down` 会停止本地开发服务并保留数据卷。启动器使用独立的 `data-development-portal-dev` Compose 项目。MySQL、Nacos、Keycloak 和组件的开发数据由这个项目初始化，环境从空库开始。旧教务项目、任务、数据和看板由原环境单独管理。DolphinScheduler 单机模式的默认 H2 元数据库在内存中，服务重启后会清空。OpenMetadata 默认启动资产工作台，采集调度服务需要单独配置。
 
@@ -30,11 +33,19 @@ node dev/local.mjs down
 
 在门户使用 Keycloak 登录。本地账号为 `admin`，首次启动生成的密码保存在 `dev/.state/runtime.env` 的 `DEV_INITIAL_PASSWORD`，该目录由 Git 忽略。工作台的运行记录可通过 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE` 和 `DEV_SCHEDULER_TOKEN`，使用本地 DolphinScheduler 新建的项目和访问令牌。
 
-`Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。若依管理员通过 Keycloak 登录后，从「数据集成」下的数据源管理、批量同步或流式同步进入对应页面。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。
+`Portal Local` 从 `components/seatunnel-web` 构建 SeaTunnel Web，通过内部 REST 地址连接 SeaTunnel，并使用本地 MySQL 中独立的 `seatunnel_web` 数据库。镜像构建从 Maven Central 取得默认的 MySQL Connector/J 8.0.29 驱动。SeaTunnel Engine 镜像根据 `dev/images/seatunnel-connectors.txt` 在构建阶段预装常用连接器，并把 MySQL Connector/J 放入引擎 `lib`。Docker 会缓存这些下载层；只有首次构建、清单变更或强制无缓存构建时才重新下载。验证容器内清单可运行 `node dev/seatunnel-connectors.mjs`。若依管理员通过 Keycloak 登录后，「数据集成」打开 RuoYi 风格的数据源、离线同步、实时同步、运行实例和运行监控页面。这些页面通过系统服务代理调用 SeaTunnel Web 真实业务 API，组件会话、元数据库和 Zeta Engine 保持不变。需要图形 DAG、AI Copilot、JDBC 驱动上传或其它高级操作时，使用页面右上角「原生工作台」。直接访问未登录的 SeaTunnel Web 会返回门户。初始账号绑定在 `dev/compose.components.yml` 中配置。
+
+默认清单预装 JDBC、Kafka、MySQL CDC、Doris、ClickHouse、Elasticsearch、Redis、Pulsar、Local/SFTP/S3 文件和 HTTP 连接器；Console 和 Fake 随 SeaTunnel 二进制包内置。PostgreSQL/SQL Server CDC 可按需追加到清单，避免默认镜像首次构建下载过大的依赖。数据源编辑页的“安装插件配置”只初始化 SeaTunnel Web 的表单定义；Engine Connector 的在线补齐由顶部“连接器”窗口执行，普通同步写入持久化卷，不需要为了每个 Connector 重建 Engine 镜像。需要修改默认种子清单时再重建 `data-development-portal/seatunnel-dev:3.1.0` 镜像。
+
+数据源类型当前包括 MySQL、Oracle、PostgreSQL、Doris、StarRocks、ClickHouse、SQL Server、Kafka、MongoDB 和 Redis，并统一出现在数据源、离线/实时任务来源和目标下拉。Doris 数据源使用 FE `9030` 做连接测试和元数据登记，任务 Source/Sink 默认使用原生 `connector-doris`，自动从 FE `8030` 执行 Source/Stream Load；StarRocks 通过 MySQL 兼容协议复用 JDBC。ClickHouse 和 SQL Server 使用扩展 JDBC Processor，默认驱动分别为 `clickhouse-jdbc-0.3.2-patch11.jar` 和 `mssql-jdbc-9.2.1.jre8.jar`。内置驱动和 MySQL 常用连接参数不再在普通数据源表单中展示，但会由后端默认值继续提交。MongoDB 使用标准 `mongodb://` 或 `mongodb+srv://` URI 和默认数据库；Redis 支持 SINGLE、CLUSTER、ACL 用户、密码和数据库编号；Kafka 任务对象是 Topic，表单使用 `bootstrap.servers` 与 `securityProtocol`。
+
+连接器运行时目录使用 `seatunnel-connectors` 命名卷。数据集成页顶栏的“连接器”窗口可以从受控 Maven Catalog 同步缺失或升级 Connector，普通同步不要求重建 Engine 镜像。Catalog 固定 SeaTunnel `3.1.0`、artifact 和摘要；系统服务只允许 HTTPS 官方 Maven 路径，并执行 SHA-512/SHA-1 校验和原子替换。
+
+数据集成操作使用独立权限：`portal:seatunnel:datasource:write`、`portal:seatunnel:job:write`、`portal:seatunnel:job:execute` 和 `portal:seatunnel:connector:install`。只有 `portal:entry:seatunnel-home` 的账号可以查看真实数据，但不能修改、执行或安装 Connector。`admin` 拥有 `*:*:*`，本地默认可用。
 
 通过 Keycloak 登录门户后，从一级菜单打开对应站点，门户会自动建立组件会话。页签内使用站点左栏切换页面。通过组件原生地址直接访问时仍可使用完整布局。
 
-门户左侧提供五个组件一级入口。各工作台在左侧保留站点导航，并隐藏重复的品牌和部分展示元素。旧链接仍按已有权限访问。
+门户左侧当前只显示数据集成、工作流开发、数据查询三个一级入口。数据资产与分析报表的菜单配置保留但默认隐藏，待 OpenMetadata 和 Superset 启用后再恢复。旧链接仍按已有权限访问。
 
 `node dev/local.mjs verify --files` 检查代理文件。安装开发验收依赖后，可以运行完整验证或只验证某个入口。
 
@@ -42,9 +53,32 @@ node dev/local.mjs down
 npm ci --prefix dev
 node dev/local.mjs verify
 node dev/local.mjs verify --target=scheduler-definitions
+node dev/seatunnel-center.e2e.mjs
+node dev/seatunnel-sync-editor.e2e.mjs
+node dev/seatunnel-stream-two-tasks.e2e.mjs
+node dev/seatunnel-kafka-stream-doris.e2e.mjs
+node dev/seatunnel-kafka-stream-editor.e2e.mjs
+node dev/seatunnel-two-table-mysql-doris.mjs
+node dev/seatunnel-connector.e2e.mjs
+node dev/seatunnel-structured-datasource.e2e.mjs
+node dev/seatunnel-mysql-doris.e2e.mjs
 ```
 
 验收使用本地开发 Keycloak 账号，使用 curl 检查 HTTP 入口与认证配置，再通过无头浏览器验证组件页面、登录跳转和嵌入外壳。涉及项目的验收会创建并清理临时项目。Windows 默认使用 Edge，其他系统可在 `dev` 目录运行 `npx playwright-core install chromium` 安装浏览器，也可用 `DEV_VERIFY_BROWSER` 指定已安装的 `chrome` 或 `msedge`。
+
+`seatunnel-center.e2e.mjs` 额外验收自研数据集成中心的五个页签、真实 SeaTunnel API 响应、十类数据源下拉、动态数据源表单，以及桌面和移动端截图。`seatunnel-sync-editor.e2e.mjs` 验收表目录、整库选择、字段/样例/行数预览、安全默认值、正则/精准 HOCON、任务历史和移动端编辑器。`seatunnel-two-table-mysql-doris.mjs` 创建 `portal_sync_customers`、`portal_sync_products` 两张 MySQL/Doris 演示表，并分别建立两个真实离线任务完成同步。截图和数据表保存在本地开发环境，重复执行会重置演示数据。
+
+`seatunnel-stream-two-tasks.e2e.mjs` 通过前端创建 `stream-mysql-customers-to-doris` 和 `stream-mysql-products-to-doris` 两个实时 MySQL CDC → Doris 任务，依次验证独立 `server-id`、定义与 HOCON、Zeta 提交、Engine Job ID、`RUNNING` 状态、重复提交拒绝、增量数据落 Doris、实例日志和停止后的 `CANCELED` 状态。MySQL 开发容器必须保持 `log_bin=ON` 和 `binlog_format=ROW`。
+
+`seatunnel-kafka-stream-doris.e2e.mjs` 启动临时单节点 Kafka 3.7.0，创建 `portal_realtime_orders` Topic、Kafka/Doris 数据源和实时任务，通过页面提交 Zeta；随后发送两条 JSON 消息，验证 `order_id`、字符串、Decimal 和 Timestamp Schema 转换、Doris 两行落库、实例日志和停止后的 `CANCELED` 状态。任务、数据源和 Kafka 临时容器会保留到手动清理，便于在门户中复查。
+
+`seatunnel-kafka-stream-editor.e2e.mjs` 从自研页面新建 Kafka 实时任务，验证来源只调用 Kafka Topic 接口、不调用 JDBC Catalog，独立填写 Doris 目标表，生成包含 `schema.fields` 和 `targetTable` 的 HOCON，保存后重新打开编辑页核对 Topic、目标表、消费组和 Schema 回显。
+
+`seatunnel-connector.e2e.mjs` 通过受控 Catalog 安装未预装的 RabbitMQ Connector，验证下载任务、摘要、持久化文件，并强制重建 Engine 容器确认 Connector 不会丢失。
+
+`seatunnel-structured-datasource.e2e.mjs` 使用平台 Redis、临时 MongoDB 容器、Kafka 和扩展 JDBC 测试数据源验证 MongoDB/Redis/Kafka 表单与 HOCON，并验证 Doris、StarRocks、ClickHouse、SQL Server 的动态表单、端口和驱动默认值。MongoDB 临时容器和测试数据源会在脚本结束后清理。
+
+`seatunnel-mysql-doris.e2e.mjs` 创建独立的 `portal_seatunnel_demo.orders` MySQL 演示表和同名 Doris 表，登记 `portal-demo-mysql`、`portal-demo-doris` 数据源，使用门户的同表同步任务执行一次真实采集，并核对两侧行数、ID 范围和金额合计。Doris 目标使用独立 `portal_mysql_sink` 用户，不启用 root 远程访问。源表、目标表、数据源和任务会保留，便于在门户中查看；再次运行脚本会重建演示表并复用同名定义。
 
 Windows PowerShell 禁止运行 `npm.ps1` 时，使用 `npm.cmd ci --prefix dev`。
 
@@ -54,7 +88,7 @@ Windows PowerShell 禁止运行 `npm.ps1` 时，使用 `npm.cmd ci --prefix dev`
 
 ### 读取 Kafka
 
-在 SeaTunnel Web 的「数据源管理」选择「新增」，然后在「数据源类型」下拉列表中选择 Kafka。使用已有 Kafka 服务。开发环境的一键启动包含 SeaTunnel 的 Kafka 连接器，Broker 需要单独提供。填入容器能访问的地址，例如同一 Docker 网络中的 `kafka:9092`。多个地址用逗号分隔。连接协议默认为 PLAINTEXT，也可以选择 SSL。启用 SSL 时，Broker 证书需要受到 SeaTunnel Web 后端和 SeaTunnel 引擎各自的 Java 信任库信任。
+在 SeaTunnel Web 的「数据源管理」选择「新增」，然后在「数据源类型」下拉列表中选择 Kafka。使用已有 Kafka 服务。开发环境的一键启动包含 SeaTunnel 的 Kafka 连接器，Broker 需要单独提供。填入容器能访问的地址，例如同一 Docker 网络中的 `kafka:9092`。多个地址用逗号分隔。连接协议当前提供 PLAINTEXT 和 SSL；启用 SSL 时，Broker 证书需要受到 SeaTunnel Web 后端和 SeaTunnel 引擎各自的 Java 信任库信任。数据源表单同时保存默认 Topic、消费组、起始位点、消息格式和 Checkpoint 位点策略；任务选择该 Kafka 数据源时会自动带出，任务页仍可覆盖。Kafka JSON Source 写入结构化 Sink 时必须在实时任务表单填写消息字段 Schema，字段类型使用 SeaTunnel schema 类型。Kafka Sink 使用任务中的目标 Topic 和消息格式。
 
 打开 Kafka 数据源的「读取消息」，或从「流式同步」的来源下拉列表选择 Kafka，再点击「读取 Kafka」。选定 Topic 后，可以预览最多 20 条 UTF-8 消息。预览不提交消费位点。生成的 SeaTunnel 配置使用独立消费组，可从最早或最新可用位点读取，并输出到 SeaTunnel 控制台。工作台已内置 Kafka 客户端，默认开发镜像在构建时自动安装与引擎同版本的 Kafka 连接器。
 
@@ -142,3 +176,4 @@ for service in fe be; do
     -t "portal-source/doris-$service:local" "docker/runtime/$service"
 done
 ```
+数据集成同步编辑器现已支持真实表目录、字段/样例/行数预览、多表/正则/精准/整库匹配、完整 Source/Sink 参数、批次勾选执行、任务级运行历史，以及 Kafka JSON 和 MySQL CDC 实时提交、状态、日志和停止。图形 DAG、复杂 Transform 和高级流恢复仍使用原生工作台。

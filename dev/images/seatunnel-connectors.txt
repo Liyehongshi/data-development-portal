@@ -1,0 +1,12 @@
+connector-cdc-mysql
+connector-clickhouse
+connector-doris
+connector-elasticsearch
+connector-file-local
+connector-file-s3
+connector-file-sftp
+connector-http-base
+connector-jdbc
+connector-kafka
+connector-pulsar
+connector-redis

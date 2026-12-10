@@ -1,0 +1,226 @@
+{
+  "repository": "https://repo.maven.apache.org/maven2",
+  "groupId": "org.apache.seatunnel",
+  "connectors": [
+    {
+      "id": "jdbc",
+      "name": "JDBC",
+      "artifact": "connector-jdbc",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "52e19d9312714b5927225ff4c1bb04c5ee12869986c192aa555ab68bdd2bdd37ad6cb290480ffba796f47aa7a20d909e4d2b2dfc52938f9ac89db02ff08cf132",
+      "downloadable": true,
+      "dataSourceTypes": ["MYSQL", "ORACLE", "PGSQL"],
+      "description": "MySQL、Oracle、PostgreSQL 等关系型数据库的通用 JDBC Connector"
+    },
+    {
+      "id": "kafka",
+      "name": "Kafka",
+      "artifact": "connector-kafka",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "9bf9ddf8b2a41c9c94df9f9f64296355c7ca85bfbddf30bbfee346e76f39de73cd0c26c65a0a340807fdc57fb4b012b278c8db0e59c0d5a746fa212c989a8e8d",
+      "downloadable": true,
+      "dataSourceTypes": ["KAFKA"],
+      "description": "Kafka Source 和 Sink Connector"
+    },
+    {
+      "id": "cdc-mysql",
+      "name": "MySQL CDC",
+      "artifact": "connector-cdc-mysql",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "9918ab58f7ddb1513147ce9a4dc5545efa1822de3105ac39f39a84472cbfb2cffa7032ec63847570eaf5e7d65891bc8567a869bd41ce0e7ffec29550e8a803e4",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "MySQL 增量 CDC Connector"
+    },
+    {
+      "id": "doris",
+      "name": "Doris",
+      "artifact": "connector-doris",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "1d906be98aaef1efbc3a59065b80367bb219080a2cda3f3d780c18d1e498adf07af071fb3b0a26231838a046280e6a8ae48745eaf5cfdaa43d0944138736e5e5",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "Doris Source 和 Sink Connector"
+    },
+    {
+      "id": "clickhouse",
+      "name": "ClickHouse",
+      "artifact": "connector-clickhouse",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "bbefd0016d6fbfa96f83a7b674bef812416cf9122530c08a7ebf23826b87b407c0576f223a5ed15a6234e24afb50a3fe0b47328f152b335e6d57a79bbed1dfb1",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "ClickHouse Source 和 Sink Connector"
+    },
+    {
+      "id": "elasticsearch",
+      "name": "Elasticsearch",
+      "artifact": "connector-elasticsearch",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "72bcb2022e8466d63f9cee03e7913c489ff086fe344f9f4e6cd27ba1ae2e770b645cfb29db8a2c9b86ff7972bc6dc03d97582f36b6a2d1e1318d2350bedd246a",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "Elasticsearch Source 和 Sink Connector"
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "artifact": "connector-redis",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "bb455b8d35de9c9c3480b0a32c960564820700b6e51416cca8e28ea385e2428801ab1877951ea4ab2a638e8fc8ea1b3055248e4ef2a06b23f28b2653e9fbf8ec",
+      "downloadable": true,
+      "dataSourceTypes": ["REDIS"],
+      "description": "Redis Source 和 Sink Connector"
+    },
+    {
+      "id": "pulsar",
+      "name": "Pulsar",
+      "artifact": "connector-pulsar",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "f10c6c257484d7893f80fe099903caad8d90ded79b56535ebbb9501693a92acde38f35fefaf722ad12576b1a71e8094de6ecbc4cea63dc14ebf429c75a2cfa9b",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "Apache Pulsar Source 和 Sink Connector"
+    },
+    {
+      "id": "file-local",
+      "name": "Local File",
+      "artifact": "connector-file-local",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "094d7493f54ad42c1d7601932611ae7317436d97f18fa6366c7fe60667786183591211d40afe29aaeb5e106b4544dbe65f6086d36c514271e5223130b91157f9",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "本地文件 Source 和 Sink Connector"
+    },
+    {
+      "id": "file-sftp",
+      "name": "SFTP File",
+      "artifact": "connector-file-sftp",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "916b242ad23d1a22228870befff32cec19959c81b3d3b6bb4c90b67e8656ad656d54977c417dc177aeae5f509fcb8ae8bbb8c0b10f3f9f2271a30f3d78b9e753",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "SFTP 文件 Source 和 Sink Connector"
+    },
+    {
+      "id": "file-s3",
+      "name": "S3 File",
+      "artifact": "connector-file-s3",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "157ba72cc1ccf77cac7c76f0f4556906d056fce8e31ebd711e71768a4a4791370e6b9f3cedff236fc89c9d5f2be195e9eacee1e054dc56dc2124f6d38c597c8e",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "Amazon S3 兼容对象存储文件 Connector"
+    },
+    {
+      "id": "http",
+      "name": "HTTP",
+      "artifact": "connector-http-base",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "9c0294607dee380f2945c2e7ad8f76d92ff8e524b7f8dfffa0c2a116057f9aa0e0503b0e44bd98be96ecd084d542dfb2df040b20055240432dd396f97753341f",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "通用 HTTP Source 和 Sink Connector"
+    },
+    {
+      "id": "cdc-postgres",
+      "name": "PostgreSQL CDC",
+      "artifact": "connector-cdc-postgres",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-1",
+      "digest": "8a8216fd196c09e501f6ebc967dfd6b1f63d11ef",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "PostgreSQL 增量 CDC Connector"
+    },
+    {
+      "id": "cdc-sqlserver",
+      "name": "SQL Server CDC",
+      "artifact": "connector-cdc-sqlserver",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-1",
+      "digest": "e70863a40cd94f507868a80d2678e5ac2e0d93dc",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "SQL Server 增量 CDC Connector"
+    },
+    {
+      "id": "rabbitmq",
+      "name": "RabbitMQ",
+      "artifact": "connector-rabbitmq",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-1",
+      "digest": "bea59d18515af6a95a402ace862d8541972a6055",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "RabbitMQ Source 和 Sink Connector"
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "artifact": "connector-mongodb",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-1",
+      "digest": "78a4c9808f471526d70db0f6e51a39f8ff8da74f",
+      "downloadable": true,
+      "dataSourceTypes": ["MONGO"],
+      "description": "MongoDB Source 和 Sink Connector"
+    },
+    {
+      "id": "starrocks",
+      "name": "StarRocks",
+      "artifact": "connector-starrocks",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-1",
+      "digest": "05f3da4dca8ca534a2494ce460d34199b8f20911",
+      "downloadable": true,
+      "dataSourceTypes": [],
+      "description": "StarRocks Sink Connector"
+    },
+    {
+      "id": "console",
+      "name": "Console",
+      "artifact": "connector-console",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "287950fb0e93f2492754c6b57ed62db5c6a2b01c7a490deee4d84b37ec1c8a2cba24a379f7663bfe3700b1c8790f88a6cb17f302fffd2822e94b63957a44b780",
+      "downloadable": false,
+      "dataSourceTypes": [],
+      "description": "SeaTunnel 镜像内置的调试输出 Connector"
+    },
+    {
+      "id": "fake",
+      "name": "Fake",
+      "artifact": "connector-fake",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "4f70f7df799b1e06a43d718c3eac2b1f61d22ead546d6ece67919ceca9ab1296635ed52550fe87df0f374efd3c52ebcadce6822359c4bc7f08fbe8aa969a9ce1",
+      "downloadable": false,
+      "dataSourceTypes": [],
+      "description": "SeaTunnel 镜像内置的测试数据 Source Connector"
+    },
+    {
+      "id": "cdc-base",
+      "name": "CDC Base",
+      "artifact": "connector-cdc-base",
+      "version": "3.1.0",
+      "digestAlgorithm": "SHA-512",
+      "digest": "47ac3c03801e0a3789f6526781bfedfe2b60093c4d99c1531c4a8ec52f83c273df875d302db582e30bda5368d3e880201bb22a5e8c9dc83ed28bdd826d54bc64",
+      "downloadable": false,
+      "dataSourceTypes": [],
+      "description": "CDC Connector 的公共依赖"
+    }
+  ]
+}

@@ -29,6 +29,11 @@
             <artifactId>seatunnel-datasource-pgsql</artifactId>
             <version>1.0.0</version>
         </dependency>
+        <dependency>
+            <groupId>org.apache.seatunnel</groupId>
+            <artifactId>seatunnel-datasource-extended-jdbc</artifactId>
+            <version>1.0.0</version>
+        </dependency>
     </dependencies>
 
 

@@ -14,6 +14,7 @@ x-metadata-env: &metadata-env
 services:
   system:
     environment:
+      PORTAL_SEATUNNEL_CONNECTOR_DIR: /portal/seatunnel-connectors
       PORTAL_SCHEDULER_ORIGIN: http://127.0.0.1:11246
       PORTAL_SCHEDULER_LOGIN_PATH: /portal/connect
       PORTAL_SCHEDULER_API_URL: http://scheduler:12345/dolphinscheduler
@@ -23,6 +24,8 @@ services:
       PORTAL_SUPERSET_LOGIN_PATH: /portal/connect
       PORTAL_SEATUNNEL_ORIGIN: http://127.0.0.1:15802
       PORTAL_SEATUNNEL_LOGIN_PATH: /portal/session
+      PORTAL_SEATUNNEL_API_URL: http://seatunnel-web
+      PORTAL_SEATUNNEL_PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_SEATUNNEL_SERVICE_KEY: ${DEV_SEATUNNEL_WEB_SERVICE_KEY:?Run the development launcher first}
       PORTAL_DORIS_ORIGIN: ${DEV_DORIS_ORIGIN:-http://127.0.0.1:18030}
       PORTAL_DORIS_LOGIN_PATH: /portal/session
@@ -31,6 +34,8 @@ services:
       PORTAL_DORIS_SERVICE_KEY: ${DEV_DORIS_PORTAL_SERVICE_KEY:?Run the development launcher first}
       SPRING_APPLICATION_JSON: >-
         {"data-portal":{"seatunnel":{"users":{"1":1}},"doris":{"users":{"1":{"username":"portal_doris_admin","password":"${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}"}}}}}
+    volumes:
+      - seatunnel-connectors:/portal/seatunnel-connectors
 
   scheduler:
     image: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
@@ -80,6 +85,8 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: '-Xms128m -Xmx768m'
     ports: ['127.0.0.1:15801:8080']
+    volumes:
+      - seatunnel-connectors:/opt/seatunnel/connectors
     healthcheck:
       test: [CMD, curl, -fsS, -o, /dev/null, http://localhost:8080/overview]
       interval: 10s
@@ -380,6 +387,7 @@ services:
       - ../RuoYi-Cloud/deploy/portal/portal-target-routes.js:/usr/share/nginx/html/portal-target-routes.js:ro
 
 volumes:
+  seatunnel-connectors:
   seatunnel-web-drivers:
   seatunnel-web-logs:
   scheduler-local:

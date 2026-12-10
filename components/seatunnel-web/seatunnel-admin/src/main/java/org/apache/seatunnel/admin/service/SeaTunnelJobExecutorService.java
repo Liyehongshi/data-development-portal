@@ -17,6 +17,10 @@ public interface SeaTunnelJobExecutorService {
      */
     Long jobExecute(Long jobDefineId, RunMode runMode);
 
+    Long jobExecuteStream(Long streamDefinitionId, RunMode runMode);
+
+    Long jobStopStream(Long jobInstanceId, boolean stopWithSavepoint);
+
     /**
      * Pause a running SeaTunnel job instance.
      *

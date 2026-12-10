@@ -32,7 +32,7 @@ public class SeatunnelBatchJobDefinitionQueryDTO extends PaginationBaseDTO {
     @Schema(
             description = "Source data type",
             example = "MYSQL",
-            allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "KAFKA", "FILE", "HIVE", "ELASTICSEARCH"}
+            allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "DORIS", "STARROCKS", "CLICKHOUSE", "SQLSERVER", "KAFKA", "FILE", "HIVE", "ELASTICSEARCH"}
     )
     private String sourceType;
 
@@ -42,7 +42,7 @@ public class SeatunnelBatchJobDefinitionQueryDTO extends PaginationBaseDTO {
     @Schema(
             description = "Sink data type",
             example = "HIVE",
-            allowableValues = {"HIVE", "MYSQL", "POSTGRESQL", "ORACLE", "KAFKA", "FILE", "ELASTICSEARCH"}
+            allowableValues = {"HIVE", "MYSQL", "POSTGRESQL", "ORACLE", "DORIS", "STARROCKS", "CLICKHOUSE", "SQLSERVER", "KAFKA", "FILE", "ELASTICSEARCH"}
     )
     private String sinkType;
 

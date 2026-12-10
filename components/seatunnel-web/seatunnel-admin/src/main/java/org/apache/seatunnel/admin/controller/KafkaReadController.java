@@ -35,7 +35,7 @@ public class KafkaReadController {
 
     @GetMapping("/{id}/configuration")
     public Result<String> configuration(@PathVariable Long id, @RequestParam String topic,
-                                        @RequestParam(defaultValue = "earliest") String startMode) {
+                                        @RequestParam(required = false) String startMode) {
         return Result.buildSuc(reader.configuration(connectionParams(id), topic, startMode));
     }
 
