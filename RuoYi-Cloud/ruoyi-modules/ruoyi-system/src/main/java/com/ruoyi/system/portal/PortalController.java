@@ -37,6 +37,20 @@ public class PortalController
         return AjaxResult.success(portal.recentRuns());
     }
 
+    @GetMapping("/scheduler/projects")
+    public AjaxResult schedulerProjects(@RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "20") int pageSize, @RequestParam(required = false) String searchVal)
+    {
+        return AjaxResult.success(portal.schedulerProjects(pageNo, pageSize, searchVal));
+    }
+
+    @GetMapping("/scheduler/projects/{projectCode}/workflow-instances")
+    public AjaxResult schedulerWorkflowInstances(@PathVariable String projectCode,
+            @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "20") int pageSize)
+    {
+        return AjaxResult.success(portal.schedulerWorkflowInstances(projectCode, pageNo, pageSize));
+    }
+
     @PostMapping("/report/{target}/guest-token")
     public ResponseEntity<AjaxResult> guestToken(@PathVariable String target)
     {

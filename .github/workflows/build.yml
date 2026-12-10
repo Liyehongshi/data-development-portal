@@ -66,4 +66,4 @@ jobs:
         with:
           node-version: '24'
       - run: node dev/portal-catalog.mjs --check
-      - run: node --test dev/portal-embed-check.test.mjs
+      - run: node --test dev/portal-embed-check.test.mjs dev/seatunnel-api-contract.test.mjs

@@ -33,11 +33,15 @@ public class JobResultWatcher {
     @Value("${seatunnel.result.poll-timeout-ms:0}") // 0 表示不超时
     private long pollTimeoutMs;
 
+    @Value("${seatunnel.result.max-consecutive-errors:30}")
+    private int maxConsecutiveErrors;
+
     public void registerByRest(JobRuntimeContext context) {
         executor.submit(() -> {
             long start = System.currentTimeMillis();
             Long instanceId = context.getInstanceId();
             Long engineId = context.getEngineId();
+            int consecutiveErrors = 0;
 
             try {
                 while (true) {
@@ -45,7 +49,24 @@ public class JobResultWatcher {
                         throw new IllegalStateException("Polling job-info timeout, engineId=" + engineId);
                     }
 
-                    Map jobInfo = seatunnelRestClient.jobInfo(engineId);
+                    Map jobInfo;
+                    try {
+                        jobInfo = seatunnelRestClient.jobInfo(engineId);
+                        consecutiveErrors = 0;
+                    } catch (Exception e) {
+                        consecutiveErrors++;
+                        if (consecutiveErrors >= maxConsecutiveErrors) {
+                            throw e;
+                        }
+                        log.warn(
+                                "job-info poll failed, retrying: engineId={}, attempt={}/{}",
+                                engineId,
+                                consecutiveErrors,
+                                maxConsecutiveErrors,
+                                e);
+                        Thread.sleep(pollIntervalMs);
+                        continue;
+                    }
                     String statusStr = (jobInfo == null) ? null : String.valueOf(jobInfo.get("jobStatus"));
 
                     if (statusStr == null || "null".equals(statusStr)) {
@@ -56,13 +77,15 @@ public class JobResultWatcher {
 
                     JobStatus status = parseJobStatus(statusStr);
 
-                    if (status == JobStatus.RUNNING) {
+                    if (!status.isEndState()) {
                         Thread.sleep(pollIntervalMs);
                         continue;
                     }
 
                     if (status == JobStatus.FINISHED) {
                         resultHandler.handleSuccess(instanceId);
+                    } else if (status == JobStatus.CANCELED) {
+                        resultHandler.handleCanceled(instanceId);
                     } else {
                         JobResult jr = new JobResult(JobStatus.FAILED);
                         jr.setStatus(status);

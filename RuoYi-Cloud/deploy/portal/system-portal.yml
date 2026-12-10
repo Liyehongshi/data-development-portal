@@ -3,12 +3,6 @@ data-portal:
     scheduler:
       origin: ${PORTAL_SCHEDULER_ORIGIN:}
       login-path: ${PORTAL_SCHEDULER_LOGIN_PATH:}
-    metadata:
-      origin: ${PORTAL_METADATA_ORIGIN:}
-      login-path: ${PORTAL_METADATA_LOGIN_PATH:}
-    superset:
-      origin: ${PORTAL_SUPERSET_ORIGIN:}
-      login-path: ${PORTAL_SUPERSET_LOGIN_PATH:}
     seatunnel:
       origin: ${PORTAL_SEATUNNEL_ORIGIN:}
       login-path: ${PORTAL_SEATUNNEL_LOGIN_PATH:}
@@ -20,202 +14,18 @@ data-portal:
       workspace: scheduler
       menu-id: 360802
       path: "/dolphinscheduler/ui/projects/list"
-    scheduler-school:
-      workspace: scheduler
-      menu-id: 360810
-      path: "/dolphinscheduler/ui/projects/{project}/workflow-definition"
-    scheduler-definitions:
-      workspace: scheduler
-      menu-id: 360817
-      path: "/dolphinscheduler/ui/projects/{project}/workflow-definition"
     scheduler-runs:
       workspace: scheduler
       menu-id: 360803
       path: "/dolphinscheduler/ui/projects/{project}/workflow/instances"
-    scheduler-tasks:
-      workspace: scheduler
-      menu-id: 360818
-      path: "/dolphinscheduler/ui/projects/{project}/task/instances"
-    metadata-home:
-      workspace: metadata
-      menu-id: 360807
-      path: "/glossary"
-    metadata-search:
-      workspace: metadata
-      menu-id: 360805
-      path: "/explore"
-    metadata-tags:
-      workspace: metadata
-      menu-id: 360823
-      path: "/tags"
-    metadata-lineage:
-      workspace: metadata
-      menu-id: 360806
-      path: "${PORTAL_METADATA_LINEAGE_PATH:}"
-    metadata-scores:
-      workspace: metadata
-      menu-id: 360811
-      path: "${PORTAL_METADATA_SCORES_PATH:}"
-    report-scores:
-      workspace: superset
-      menu-id: 360809
-      dashboard-id: "${PORTAL_SUPERSET_SCORES_DASHBOARD_ID:}"
-    report-workspace:
-      workspace: superset
-      menu-id: 360812
-      path: "/dashboard/list/"
-    report-charts:
-      workspace: superset
-      menu-id: 360824
-      path: "/chart/list/"
-    report-datasets:
-      workspace: superset
-      menu-id: 360825
-      path: "/tablemodelview/list/"
     seatunnel-home:
       workspace: seatunnel
       menu-id: 360814
       path: "/data-source/"
-    seatunnel-batch:
-      workspace: seatunnel
-      menu-id: 360819
-      path: "/sync/batch-link-up/"
-    seatunnel-stream:
-      workspace: seatunnel
-      menu-id: 360820
-      path: "/sync/stream-link-up/"
     doris-console:
       workspace: doris
       menu-id: 360816
       path: "/Playground"
-    doris-system:
-      workspace: doris
-      menu-id: 360821
-      path: "/System?path=/"
-    doris-profiles:
-      workspace: doris
-      menu-id: 360822
-      path: "/QueryProfile"
-    seatunnel-metrics:
-      workspace: seatunnel
-      menu-id: 360826
-      path: "/metrics/"
-    scheduler-overview:
-      workspace: scheduler
-      menu-id: 360827
-      path: "/dolphinscheduler/ui/projects/{project}"
-    scheduler-relations:
-      workspace: scheduler
-      menu-id: 360828
-      path: "/dolphinscheduler/ui/projects/{project}/workflow/relation"
-    scheduler-timings:
-      workspace: scheduler
-      menu-id: 360829
-      path: "/dolphinscheduler/ui/projects/{project}/workflow/timings"
-    scheduler-parameters:
-      workspace: scheduler
-      menu-id: 360830
-      path: "/dolphinscheduler/ui/projects/{project}/parameter"
-    scheduler-preferences:
-      workspace: scheduler
-      menu-id: 360831
-      path: "/dolphinscheduler/ui/projects/{project}/preferences"
-    scheduler-files:
-      workspace: scheduler
-      menu-id: 360832
-      path: "/dolphinscheduler/ui/resource/file-manage"
-    scheduler-group-config:
-      workspace: scheduler
-      menu-id: 360833
-      path: "/dolphinscheduler/ui/resource/task-group-option"
-    scheduler-group-queue:
-      workspace: scheduler
-      menu-id: 360834
-      path: "/dolphinscheduler/ui/resource/task-group-queue"
-    scheduler-datasources:
-      workspace: scheduler
-      menu-id: 360835
-      path: "/dolphinscheduler/ui/datasource"
-    scheduler-monitor:
-      workspace: scheduler
-      menu-id: 360836
-      path: "/dolphinscheduler/ui/monitor/master"
-    metadata-overview:
-      workspace: metadata
-      menu-id: 360837
-      path: "/my-data"
-    metadata-global-lineage:
-      workspace: metadata
-      menu-id: 360838
-      path: "/lineage"
-    metadata-quality:
-      workspace: metadata
-      menu-id: 360839
-      path: "/observability/data-quality"
-    metadata-incidents:
-      workspace: metadata
-      menu-id: 360840
-      path: "/observability/incident-manager"
-    metadata-alerts:
-      workspace: metadata
-      menu-id: 360841
-      path: "/observability/alerts"
-    metadata-tests:
-      workspace: metadata
-      menu-id: 360842
-      path: "/observability/test-library"
-    metadata-marketplace:
-      workspace: metadata
-      menu-id: 360844
-      path: "/data-marketplace"
-    metadata-domains:
-      workspace: metadata
-      menu-id: 360845
-      path: "/domain"
-    metadata-products:
-      workspace: metadata
-      menu-id: 360846
-      path: "/dataProduct"
-    metadata-ontology:
-      workspace: metadata
-      menu-id: 360847
-      path: "/governance/ontology"
-    metadata-metrics:
-      workspace: metadata
-      menu-id: 360848
-      path: "/metrics"
-    metadata-governance-workflows:
-      workspace: metadata
-      menu-id: 360850
-      path: "/workflows"
-    metadata-context:
-      workspace: metadata
-      menu-id: 360851
-      path: "/context-center/overview"
-    metadata-ai-context:
-      workspace: metadata
-      menu-id: 360852
-      path: "/context-center/ai-context"
-    metadata-articles:
-      workspace: metadata
-      menu-id: 360853
-      path: "/context-center/articles"
-    metadata-documents:
-      workspace: metadata
-      menu-id: 360854
-      path: "/context-center/documents"
-    metadata-memories:
-      workspace: metadata
-      menu-id: 360855
-      path: "/context-center/memories"
-    metadata-archive:
-      workspace: metadata
-      menu-id: 360856
-      path: "/context-center/archive"
-    metadata-services:
-      workspace: metadata
-      menu-id: 360857
-      path: "/connections"
   scheduler:
     api-url: ${PORTAL_SCHEDULER_API_URL:}
     project-code: ${PORTAL_SCHEDULER_PROJECT_CODE:}
@@ -225,7 +35,10 @@ data-portal:
     username: ${PORTAL_SUPERSET_SERVICE_USERNAME:}
     password: ${PORTAL_SUPERSET_SERVICE_PASSWORD:}
   seatunnel:
+    api-url: ${PORTAL_SEATUNNEL_API_URL:}
+    portal-origin: ${PORTAL_SEATUNNEL_PORTAL_ORIGIN:}
     service-key: ${PORTAL_SEATUNNEL_SERVICE_KEY:}
+    connector-dir: ${PORTAL_SEATUNNEL_CONNECTOR_DIR:}
   doris:
     api-origin: ${PORTAL_DORIS_API_ORIGIN:}
     browser-origin: ${PORTAL_DORIS_ORIGIN:}

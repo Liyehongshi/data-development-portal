@@ -19,9 +19,9 @@ public final class StreamDagAssembler {
     private StreamDagAssembler() {
     }
 
-    public static String assemble(String definitionJson, String jobMode) {
+    public static String assemble(String definitionJson, String jobMode, Long clientId) {
         try {
-            return doAssemble(definitionJson, jobMode);
+            return doAssemble(definitionJson, jobMode, clientId);
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
@@ -30,7 +30,8 @@ public final class StreamDagAssembler {
         }
     }
 
-    private static String doAssemble(String definitionJson, String jobMode) throws Exception {
+    private static String doAssemble(String definitionJson, String jobMode, Long clientId)
+            throws Exception {
 
         JsonNode root = MAPPER.readTree(definitionJson);
 
@@ -39,7 +40,12 @@ public final class StreamDagAssembler {
         String sinkId = "sink-" + ts;
 
         ArrayNode nodes = MAPPER.createArrayNode();
-        nodes.add(new SourceNodeBuilder().build(root, sourceId, jobMode));
+        ObjectNode sourceNode =
+                (ObjectNode) new SourceNodeBuilder().build(root, sourceId, jobMode);
+        if (clientId != null) {
+            ((ObjectNode) sourceNode.get("data")).put("clientId", clientId);
+        }
+        nodes.add(sourceNode);
         nodes.add(new SinkNodeBuilder().build(root, sinkId, jobMode));
 
         ArrayNode edges = MAPPER.createArrayNode();
@@ -124,6 +130,7 @@ public final class StreamDagAssembler {
             data.put("jobMode", jobMode);
             data.put("wholeSync", true);
             data.put("pluginName", requireText(nodeData, "pluginName"));
+            data.put("keyword", tableMatch.path("keyword").asText(""));
             JsonNode tables = tableMatch.get("tables");
             if (tables != null && tables.isArray()) {
                 data.set("table_list", tables);
@@ -155,7 +162,10 @@ public final class StreamDagAssembler {
         @Override
         void fillCustomFields(ObjectNode data, JsonNode source) {
             data.put("sourceId", requireText(source, "datasourceId"));
-            data.put("startMode", source.path("startMode").asText());
+            String startupMode = source.path("startupMode")
+                    .asText(source.path("startMode").asText());
+            data.put("startMode", startupMode);
+            data.put("startupMode", startupMode);
             data.put("stopMode", source.path("stopMode").asText());
             data.put("schemaChange", source.path("schemaChange").asText());
         }
@@ -178,6 +188,10 @@ public final class StreamDagAssembler {
         @Override
         void fillCustomFields(ObjectNode data, JsonNode target) {
             data.put("sinkId", requireText(target, "datasourceId"));
+            String targetTable = target.path("tableName").asText(target.path("table").asText(""));
+            if (!targetTable.isBlank()) {
+                data.put("targetTable", targetTable);
+            }
             data.put("dataSaveMode", target.path("dataSaveMode").asText());
             data.put("batchSize", target.path("batchSize").asText());
             data.put("exactlyOnce", target.path("exactlyOnce").asText());

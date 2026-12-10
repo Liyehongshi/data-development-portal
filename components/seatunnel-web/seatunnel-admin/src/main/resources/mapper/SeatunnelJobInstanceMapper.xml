@@ -18,12 +18,12 @@
         i.job_type,
         i.error_message,
 
-        d.job_name,
-        d.job_desc,
-        d.job_version,
-        d.source_type,
-        d.sink_type,
-        d.parallelism,
+        COALESCE(d.job_name, sd.job_name) AS jobName,
+        COALESCE(d.job_desc, sd.job_desc) AS jobDesc,
+        COALESCE(d.job_version, sd.job_version) AS jobVersion,
+        COALESCE(d.source_type, sd.source_type) AS sourceType,
+        COALESCE(d.sink_type, sd.sink_type) AS sinkType,
+        COALESCE(d.parallelism, sd.parallelism) AS parallelism,
 
         m.read_row_count AS readRowCount,
         m.write_row_count AS writeRowCount,
@@ -31,8 +31,8 @@
         m.write_qps AS writeQps,
         m.record_delay AS recordDelay,
         i.job_status AS metricsStatus,
-        d.source_table AS sourceTable,
-        d.sink_table AS sinkTable,
+        COALESCE(d.source_table, sd.source_table) AS sourceTable,
+        COALESCE(d.sink_table, sd.sink_table) AS sinkTable,
 
         s.cron_expression AS cronExpression,
         s.schedule_status AS scheduleStatus,
@@ -43,6 +43,11 @@
 
         LEFT JOIN t_seatunnel_job_definition d
         ON i.job_definition_id = d.id
+        AND i.job_type = 'BATCH'
+
+        LEFT JOIN t_seatunnel_stream_job_definition sd
+        ON i.job_definition_id = sd.id
+        AND i.job_type = 'STREAMING'
 
         LEFT JOIN t_seatunnel_job_metrics m
         ON i.id = m.job_instance_id
@@ -59,13 +64,17 @@
                 AND i.job_definition_id = #{dto.jobDefinitionId}
             </if>
 
+            <if test="dto.jobType != null">
+                AND i.job_type = #{dto.jobType}
+            </if>
+
             <if test="dto.runMode != null">
                 AND i.run_mode = #{dto.runMode}
             </if>
 
             <if test="dto.keyword != null and dto.keyword != ''">
                 AND (
-                d.job_name LIKE CONCAT('%', #{dto.keyword}, '%')
+                COALESCE(d.job_name, sd.job_name) LIKE CONCAT('%', #{dto.keyword}, '%')
                 OR i.job_engine_id LIKE CONCAT('%', #{dto.keyword}, '%')
                 OR i.error_message LIKE CONCAT('%', #{dto.keyword}, '%')
                 )

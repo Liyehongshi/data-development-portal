@@ -15,17 +15,20 @@ import org.apache.seatunnel.admin.dao.SeatunnelJobInstanceMapper;
 import org.apache.seatunnel.admin.dao.SeatunnelJobMetricsMapper;
 import org.apache.seatunnel.admin.service.SeaTunnelBatchJobDefinitionService;
 import org.apache.seatunnel.admin.service.SeaTunnelJobInstanceService;
+import org.apache.seatunnel.admin.service.SeaTunnelStreamJobDefinitionService;
 import org.apache.seatunnel.admin.thirdparty.client.SeatunnelRestClient;
 import org.apache.seatunnel.admin.utils.DagUtil;
 import org.apache.seatunnel.admin.utils.HoconSensitiveMaskUtil;
 import org.apache.seatunnel.communal.bean.dto.BaseSeatunnelJobDefinitionDTO;
 import org.apache.seatunnel.communal.bean.dto.SeatunnelBatchJobDefinitionDTO;
 import org.apache.seatunnel.communal.bean.dto.SeatunnelJobInstanceDTO;
+import org.apache.seatunnel.communal.bean.dto.SeatunnelStreamJobDefinitionDTO;
 import org.apache.seatunnel.communal.bean.entity.PaginationResult;
 import org.apache.seatunnel.communal.bean.po.SeatunnelJobInstancePO;
 import org.apache.seatunnel.communal.bean.po.SeatunnelJobMetricsPO;
 import org.apache.seatunnel.communal.bean.vo.SeatunnelBatchJobDefinitionVO;
 import org.apache.seatunnel.communal.bean.vo.SeatunnelJobInstanceVO;
+import org.apache.seatunnel.communal.bean.vo.SeatunnelStreamJobDefinitionVO;
 import org.apache.seatunnel.communal.enums.JobMode;
 import org.apache.seatunnel.communal.enums.JobStatus;
 import org.apache.seatunnel.communal.enums.RunMode;
@@ -56,6 +59,10 @@ public class SeaTunnelJobInstanceServiceImpl
     @Lazy
     @Resource
     private SeaTunnelBatchJobDefinitionService definitionService;
+
+    @Lazy
+    @Resource
+    private SeaTunnelStreamJobDefinitionService streamDefinitionService;
 
     @Resource
     private SeatunnelJobMetricsMapper metricsMapper;
@@ -91,6 +98,46 @@ public class SeaTunnelJobInstanceServiceImpl
         }
 
         log.info("Job instance created successfully, instanceId={}", instance.getId());
+        return ConvertUtil.sourceToTarget(instance, SeatunnelJobInstanceVO.class);
+    }
+
+    @Override
+    public SeatunnelJobInstanceVO createStream(Long streamDefinitionId, RunMode runMode) {
+        if (streamDefinitionId == null) {
+            throw new IllegalArgumentException("Stream definition ID cannot be null");
+        }
+        if (existsRunningInstance(streamDefinitionId, JobMode.STREAMING)) {
+            throw new IllegalStateException("Streaming job already has an active instance");
+        }
+
+        SeatunnelStreamJobDefinitionVO definition =
+                streamDefinitionService.selectById(streamDefinitionId);
+        if (definition == null) {
+            throw new IllegalArgumentException("Stream job definition not found: " + streamDefinitionId);
+        }
+
+        SeatunnelStreamJobDefinitionDTO dto = ConvertUtil.sourceToTarget(
+                definition,
+                SeatunnelStreamJobDefinitionDTO.class
+        );
+        String jobConfig = buildHoconConfigWithStream(dto);
+        Long instanceId = generateInstanceId();
+
+        SeatunnelJobInstancePO instance = SeatunnelJobInstancePO.builder()
+                .id(instanceId)
+                .jobDefinitionId(streamDefinitionId)
+                .startTime(new Date())
+                .jobConfig(jobConfig)
+                .logPath(buildLogPath(instanceId))
+                .jobStatus(JobStatus.RUNNING.name())
+                .runMode(runMode)
+                .jobType(JobMode.STREAMING)
+                .build();
+
+        boolean saved = save(instance);
+        if (!saved) {
+            throw new IllegalStateException("Failed to save streaming job instance");
+        }
         return ConvertUtil.sourceToTarget(instance, SeatunnelJobInstanceVO.class);
     }
 
@@ -170,7 +217,8 @@ public class SeaTunnelJobInstanceServiceImpl
     public String buildHoconConfigWithStream(BaseSeatunnelJobDefinitionDTO dto) {
         String dagJson = StreamDagAssembler.assemble(
                 dto.getJobDefinitionInfo(),
-                dto.getJobType()
+                dto.getJobType(),
+                dto.getClientId()
         );
         return buildConfig(dagJson, dto);
     }
@@ -182,6 +230,27 @@ public class SeaTunnelJobInstanceServiceImpl
             throw new RuntimeException("Job instance not found");
         }
         return ConvertUtil.sourceToTarget(po, SeatunnelJobInstanceVO.class);
+    }
+
+    @Override
+    public SeatunnelJobInstanceVO latestInstance(Long definitionId, JobMode jobType) {
+        if (definitionId == null || jobType == null) {
+            return null;
+        }
+        SeatunnelJobInstancePO instance = lambdaQuery()
+                .eq(SeatunnelJobInstancePO::getJobDefinitionId, definitionId)
+                .eq(SeatunnelJobInstancePO::getJobType, jobType)
+                .orderByDesc(SeatunnelJobInstancePO::getStartTime)
+                .orderByDesc(SeatunnelJobInstancePO::getId)
+                .last("LIMIT 1")
+                .one();
+        if (instance == null) {
+            return null;
+        }
+        SeatunnelJobInstanceVO result =
+                ConvertUtil.sourceToTarget(instance, SeatunnelJobInstanceVO.class);
+        result.setJobConfig(HoconSensitiveMaskUtil.maskSensitiveInfo(result.getJobConfig()));
+        return result;
     }
 
     @Override
@@ -208,12 +277,18 @@ public class SeaTunnelJobInstanceServiceImpl
 
     @Override
     public boolean existsRunningInstance(Long definitionId) {
+        return existsRunningInstance(definitionId, JobMode.BATCH);
+    }
+
+    @Override
+    public boolean existsRunningInstance(Long definitionId, JobMode jobType) {
         if (definitionId == null) {
             return false;
         }
 
         long count = lambdaQuery()
                 .eq(SeatunnelJobInstancePO::getJobDefinitionId, definitionId)
+                .eq(jobType != null, SeatunnelJobInstancePO::getJobType, jobType)
                 .in(SeatunnelJobInstancePO::getJobStatus,
                         JobStatus.INITIALIZING.name(),
                         JobStatus.CREATED.name(),
@@ -284,6 +359,25 @@ public class SeaTunnelJobInstanceServiceImpl
                         SeatunnelJobInstancePO::getErrorMessage,
                         truncate(errorMessage, 2000))
                 .set(endState, SeatunnelJobInstancePO::getEndTime, new Date())
+                .update();
+    }
+
+    @Override
+    public boolean updateStatusIfActive(Long instanceId, JobStatus status) {
+        if (instanceId == null || status == null) {
+            return false;
+        }
+        return lambdaUpdate()
+                .eq(SeatunnelJobInstancePO::getId, instanceId)
+                .in(SeatunnelJobInstancePO::getJobStatus,
+                        JobStatus.INITIALIZING.name(),
+                        JobStatus.CREATED.name(),
+                        JobStatus.PENDING.name(),
+                        JobStatus.SCHEDULED.name(),
+                        JobStatus.RUNNING.name(),
+                        JobStatus.FAILING.name(),
+                        JobStatus.DOING_SAVEPOINT.name())
+                .set(SeatunnelJobInstancePO::getJobStatus, status.name())
                 .update();
     }
 
@@ -363,6 +457,9 @@ public class SeaTunnelJobInstanceServiceImpl
         }
 
         Long engineJobId = instance.getJobEngineId();
+        if (engineJobId == null) {
+            return;
+        }
 
         JobStatus actualStatus = queryActualJobStatus(engineJobId);
         updateStatus(instance.getId(), actualStatus);

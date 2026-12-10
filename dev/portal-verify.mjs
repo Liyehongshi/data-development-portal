@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { catalog, menuUrl } from './portal-catalog.mjs'
 
 const { groups, targets, workspaces } = catalog
+const defaultScopes = Object.keys(workspaces)
 const primaryTargets = groups.slice().sort((a, b) => a.order - b.order)
   .map(group => Object.values(workspaces).find(workspace => targets[workspace.default].menu.parent === group.id).default)
 const navigation = {
@@ -24,9 +25,10 @@ function docker(compose, args) {
   return result
 }
 
-export function checkProxyFiles(compose) {
+export function checkProxyFiles(compose, scopes = defaultScopes) {
   const errors = []
-  for (const workspace of Object.values(workspaces)) {
+  for (const [name, workspace] of Object.entries(workspaces)) {
+    if (!scopes.includes(name)) continue
     const { service } = workspace
     const args = ['exec', '-T', service, 'sh', '-c', 'for file do test -s "$file" || printf "%s\\n" "$file"; done', 'sh', ...requiredFiles(workspace)]
     const result = docker(compose, args)
@@ -34,10 +36,10 @@ export function checkProxyFiles(compose) {
     if (result.stdout.trim()) errors.push(`${service}: 缺少 ${result.stdout.trim().split(/\s+/).join(', ')}`)
   }
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log('五个组件代理的静态文件检查通过')
+  console.log('组件代理的静态文件检查通过')
 }
 
-export function componentOrigins(compose) {
+export function componentOrigins(compose, scopes = defaultScopes) {
   const result = docker(compose, ['config', '--format', 'json'])
   if (result.status !== 0) throw new Error('无法读取 Compose 配置')
   const { services } = JSON.parse(result.stdout)
@@ -45,6 +47,7 @@ export function componentOrigins(compose) {
   const origins = {}
   const errors = []
   for (const [name, workspace] of Object.entries(workspaces)) {
+    if (!scopes.includes(name)) continue
     const { env, service } = workspace
     const mounted = new Set(services[service]?.volumes?.map(volume => volume.target))
     for (const path of ['/etc/nginx/portal', ...requiredFiles(workspace)]) {
@@ -120,10 +123,10 @@ async function removeVerifyProject(context, page, portal, origin, project) {
   assert.equal((await response.json()).code, 0, '无法清理验收用项目')
 }
 
-export async function verifyPortal({ compose, portal, realmFile, args }) {
-  checkProxyFiles(compose)
-  const origins = componentOrigins(compose)
-  for (const workspace of Object.keys(workspaces)) {
+export async function verifyPortal({ compose, portal, realmFile, args, scopes = defaultScopes }) {
+  checkProxyFiles(compose, scopes)
+  const origins = componentOrigins(compose, scopes)
+  for (const workspace of scopes) {
     curl(origins[workspace] + '/portal/embed-check.js')
     if (workspace === 'scheduler') curl(origins[workspace] + '/portal/project-check.js')
     if (workspace === 'metadata') curl(origins[workspace] + '/portal/embedded-mode.js')
@@ -136,8 +139,13 @@ export async function verifyPortal({ compose, portal, realmFile, args }) {
   const requested = args.filter(arg => arg.startsWith('--target=')).map(arg => arg.slice(9))
   for (const target of requested) {
     if (!targets[target] || targets[target].legacy) throw new Error(`不可验收的入口 ${target}`)
+    if (!scopes.includes(targets[target].workspace)) {
+      throw new Error(`入口 ${target} 不在当前验收范围 ${scopes.join(', ')} 内`)
+    }
   }
-  const names = requested.length ? requested : primaryTargets
+  const names = requested.length
+    ? requested
+    : primaryTargets.filter(name => scopes.includes(targets[name].workspace))
   const browser = await chromium.launch({
     channel: process.env.DEV_VERIFY_BROWSER || (process.platform === 'win32' ? 'msedge' : undefined)
   })

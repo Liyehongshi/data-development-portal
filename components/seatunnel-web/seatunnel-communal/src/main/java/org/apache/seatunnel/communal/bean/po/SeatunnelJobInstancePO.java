@@ -50,6 +50,6 @@ public class SeatunnelJobInstancePO {
 
     private String jobStatus;
 
-    private long jobEngineId;
+    private Long jobEngineId;
 
 }

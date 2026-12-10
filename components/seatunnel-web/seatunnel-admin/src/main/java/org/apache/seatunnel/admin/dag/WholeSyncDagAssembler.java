@@ -185,6 +185,7 @@ public final class WholeSyncDagAssembler {
 
             data.put("fetchSize", requireText(source, "fetchSize"));
             data.put("splitSize", requireText(source, "splitSize"));
+            data.put("startMode", source.path("startMode").asText("earliest"));
 
             data.put("keyword",
                     tableMatch.path("keyword").asText(""));

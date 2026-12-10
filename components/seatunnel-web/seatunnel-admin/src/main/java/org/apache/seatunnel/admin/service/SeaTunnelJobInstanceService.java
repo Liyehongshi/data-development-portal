@@ -13,6 +13,8 @@ public interface SeaTunnelJobInstanceService extends IService<SeatunnelJobInstan
 
     SeatunnelJobInstanceVO create(Long jobDefineId, RunMode runMode);
 
+    SeatunnelJobInstanceVO createStream(Long streamDefinitionId, RunMode runMode);
+
     SeatunnelJobInstanceVO createAndSubmit(Long jobDefineId, RunMode runMode);
 
     PaginationResult<SeatunnelJobInstanceVO> paging(SeatunnelJobInstanceDTO dto);
@@ -25,9 +27,15 @@ public interface SeaTunnelJobInstanceService extends IService<SeatunnelJobInstan
 
     SeatunnelJobInstanceVO selectById(Long id);
 
+    SeatunnelJobInstanceVO latestInstance(Long definitionId,
+            org.apache.seatunnel.communal.enums.JobMode jobType);
+
     String getLogContent(Long instanceId);
 
     boolean existsRunningInstance(Long definitionId);
+
+    boolean existsRunningInstance(Long definitionId,
+            org.apache.seatunnel.communal.enums.JobMode jobType);
 
     void deleteInstancesByDefinitionId(Long definitionId);
 
@@ -38,6 +46,8 @@ public interface SeaTunnelJobInstanceService extends IService<SeatunnelJobInstan
     void updateStatus(Long instanceId, JobStatus status);
 
     void updateStatus(Long instanceId, JobStatus status, String errorMessage);
+
+    boolean updateStatusIfActive(Long instanceId, JobStatus status);
 
     void updateStatusAndEngineId(Long instanceId, JobStatus status, String engineJobId);
 

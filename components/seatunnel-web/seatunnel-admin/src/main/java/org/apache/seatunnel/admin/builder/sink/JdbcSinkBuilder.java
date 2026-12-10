@@ -3,6 +3,8 @@ package org.apache.seatunnel.admin.builder.sink;
 import com.typesafe.config.Config;
 import jakarta.annotation.Resource;
 import org.apache.seatunnel.admin.service.DataSourceService;
+import org.apache.seatunnel.admin.builder.NonJdbcNodeConfigBuilder;
+import org.apache.seatunnel.admin.builder.DorisNodeConfigBuilder;
 import org.apache.seatunnel.communal.DbType;
 import org.apache.seatunnel.communal.bean.vo.DataSourceVO;
 import org.apache.seatunnel.communal.config.ConfigValidator;
@@ -25,6 +27,12 @@ public class JdbcSinkBuilder implements SinkNodeConfigBuilder {
 
     @Resource
     private DataSourceService dataSourceService; // Service to fetch data source details
+
+    @Resource
+    private NonJdbcNodeConfigBuilder nonJdbcBuilder;
+
+    @Resource
+    private DorisNodeConfigBuilder dorisBuilder;
 
     /**
      * Node type identifier.
@@ -67,9 +75,17 @@ public class JdbcSinkBuilder implements SinkNodeConfigBuilder {
             throw new RuntimeException("Data source does not exist");
         }
 
+        DbType dbType = DbType.valueOf(data.getString("dbType"));
+        if (dorisBuilder.supports(dbType)) {
+            return dorisBuilder.buildSink(dbType, ds, data);
+        }
+        if (nonJdbcBuilder.supports(dbType)) {
+            return nonJdbcBuilder.buildSink(dbType, ds, data);
+        }
+
         // Get processor based on database type
         DataSourceProcessor processor =
-                DataSourceUtils.getDatasourceProcessor(DbType.valueOf(data.getString("dbType")));
+                DataSourceUtils.getDatasourceProcessor(dbType);
 
         String pluginName = data.getString("pluginName");
 

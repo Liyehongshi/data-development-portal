@@ -73,6 +73,14 @@ public class MySqlCdcBuilder implements DataSourceHoconBuilder {
                               JdbcConnectionProvider provider,
                               MySQLConnectionParam param) {
 
+        if (config.hasPath("clientId")) {
+            String clientId = config.getValue("clientId").unwrapped().toString();
+            if (!clientId.isBlank()) {
+                map.put("server-id", clientId);
+                return;
+            }
+        }
+
         if (!config.hasPath("jobId")) {
             map.put("server-id", "9527");
             return;
@@ -271,8 +279,10 @@ public class MySqlCdcBuilder implements DataSourceHoconBuilder {
 
         String database = param.getDatabase();
         String keyword = config.getString("keyword");
+        String normalizedKeyword =
+                keyword.startsWith("^") ? keyword.substring(1) : keyword;
 
-        String tablePattern = String.format("%s\\.%s", database, keyword);
+        String tablePattern = String.format("^%s\\.%s", database, normalizedKeyword);
 
         map.put("database-pattern", database);
         map.put("table-pattern", tablePattern);

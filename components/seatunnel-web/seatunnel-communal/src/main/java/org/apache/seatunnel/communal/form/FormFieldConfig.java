@@ -15,4 +15,5 @@ public class FormFieldConfig {
     private List<Option> options;
     private List<Rule> rules;
     private int order;
+    private boolean hidden;
 }

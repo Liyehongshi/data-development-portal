@@ -100,6 +100,38 @@ public abstract class AbstractJdbcBatchBuilder extends AbstractJdbcHoconBuilder
                 });
                 map.put("table_list", result);
             }
+            return;
+        }
+
+        String keyword = getStringSafe(config, "keyword", "");
+        if (StringUtils.isBlank(keyword)) {
+            return;
+        }
+
+        String database = getStringSafe(conn, KEY_DATABASE, "");
+        String schema = getStringSafe(conn, KEY_SCHEMA, DEFAULT_NULL);
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        if ("2".equals(mode)) {
+            Map<String, Object> tableItem = new HashMap<>();
+            tableItem.put(KEY_TABLE_PATH, keyword);
+            tableItem.put("use_regex", true);
+            result.add(tableItem);
+        } else if ("3".equals(mode)) {
+            for (String table : keyword.split(",")) {
+                String tableName = table.trim();
+                if (StringUtils.isBlank(tableName)) {
+                    continue;
+                }
+                Map<String, Object> tableItem = new HashMap<>();
+                tableItem.put(KEY_TABLE_PATH, buildTablePath(database, schema, tableName));
+                tableItem.put("use_regex", false);
+                result.add(tableItem);
+            }
+        }
+
+        if (!result.isEmpty()) {
+            map.put("table_list", result);
         }
     }
 
@@ -179,7 +211,7 @@ public abstract class AbstractJdbcBatchBuilder extends AbstractJdbcHoconBuilder
         }
 
         if (config.hasPath("exactlyOnce")) {
-            map.put("is_exactly_once", config.getBoolean("exactlyOnce"));
+            map.put("is_exactly_once", getBoolean(config, "exactlyOnce", false));
         }
 
         if (config.hasPath("batchSize")) {
@@ -197,10 +229,7 @@ public abstract class AbstractJdbcBatchBuilder extends AbstractJdbcHoconBuilder
         }
 
         if (config.hasPath("enableUpsert")) {
-            String enableUpsert = config.getString("enableUpsert");
-            if (StringUtils.isNotBlank(enableUpsert)) {
-                map.put("enable_upsert", enableUpsert);
-            }
+            map.put("enable_upsert", getBoolean(config, "enableUpsert", true));
         }
 
         if (config.hasPath("extraParams")) {

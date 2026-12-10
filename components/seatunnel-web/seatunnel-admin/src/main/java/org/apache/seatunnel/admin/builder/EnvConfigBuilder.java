@@ -22,8 +22,14 @@ public class EnvConfigBuilder {
         JobMode jobMode = JobMode.valueOf(dto.getJobType());
         if (jobMode == JobMode.STREAMING) {
             SeatunnelStreamJobDefinitionDTO streamDot = (SeatunnelStreamJobDefinitionDTO) dto;
-            map.put("checkpoint.interval", streamDot.getCheckpointInterval());
-            map.put("checkpoint.timeout", streamDot.getCheckpointTimeout());
+            map.put("checkpoint.interval",
+                    streamDot.getCheckpointInterval() == null
+                            ? 30000L
+                            : streamDot.getCheckpointInterval());
+            map.put("checkpoint.timeout",
+                    streamDot.getCheckpointTimeout() == null
+                            ? 30000L
+                            : streamDot.getCheckpointTimeout());
         }
 
         Config cfg = ConfigFactory.parseMap(map);

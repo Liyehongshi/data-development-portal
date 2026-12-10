@@ -115,8 +115,10 @@ public class SeatunnelBatchJobDefinitionServiceImpl
                 SeatunnelBatchJobDefinitionVO.class
         );
         SeatunnelJobSchedulePO byTaskDefinitionId = seatunnelJobScheduleService.getByTaskDefinitionId(id);
-        seatunnelBatchJobDefinitionVO.setCronExpression(byTaskDefinitionId.getCronExpression());
-        seatunnelBatchJobDefinitionVO.setScheduleStatus(byTaskDefinitionId.getScheduleStatus());
+        if (byTaskDefinitionId != null) {
+            seatunnelBatchJobDefinitionVO.setCronExpression(byTaskDefinitionId.getCronExpression());
+            seatunnelBatchJobDefinitionVO.setScheduleStatus(byTaskDefinitionId.getScheduleStatus());
+        }
         return seatunnelBatchJobDefinitionVO;
     }
 

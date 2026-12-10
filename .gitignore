@@ -1,5 +1,7 @@
 /.ruoyi-runtime/
 /.codegraph/
+/.codemoss/
+/.diffblue/
 /.idea/
 /dev/.state/
 /dev/.env.local
@@ -23,3 +25,4 @@
 *.pfx
 *.jks
 *.mv.db
+qat-report.md

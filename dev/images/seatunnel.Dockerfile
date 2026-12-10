@@ -10,8 +10,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && printf '%s  %s\n' "$digest" "$archive" | sha512sum --check \
     && tar -xzf "$archive" --strip-components=1 \
     && rm "$archive" "${archive}.sha512"
+COPY seatunnel-connectors.txt /tmp/portal-seatunnel-connectors.txt
 RUN cp config/plugin_config /tmp/portal-plugin-config \
-    && printf '%s\n' connector-kafka > config/plugin_config \
+    && cp /tmp/portal-seatunnel-connectors.txt config/plugin_config \
     && bash bin/install-plugin.sh "$SEATUNNEL_VERSION" \
-    && mv /tmp/portal-plugin-config config/plugin_config
+    && mv /tmp/portal-plugin-config config/plugin_config \
+    && curl -fsSL -o lib/mysql-connector-java-8.0.29.jar \
+       https://repo1.maven.org/maven2/mysql/mysql-connector-java/8.0.29/mysql-connector-java-8.0.29.jar
+RUN mv connectors connectors-default
+COPY seatunnel-entrypoint.sh /usr/local/bin/portal-seatunnel-entrypoint
+RUN chmod 0755 /usr/local/bin/portal-seatunnel-entrypoint
+ENTRYPOINT ["bash", "/usr/local/bin/portal-seatunnel-entrypoint"]
 CMD ["bash", "bin/seatunnel-cluster.sh"]

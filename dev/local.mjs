@@ -13,7 +13,17 @@ const realmFile = join(stateDir, 'realm.json')
 const overrides = join(dev, '.env.local')
 const portalOrigin = 'http://127.0.0.1:15173'
 const action = process.argv[2] ?? 'up'
-const useComponents = action !== 'up-core'
+const dataWorkspaces = ['scheduler', 'seatunnel', 'doris']
+const dataMode = action === 'up-data' || action === 'verify-data'
+const normalized = action === 'up-data' ? 'up' : action === 'verify-data' ? 'verify' : action
+const useComponents = normalized !== 'up-core'
+const scopes = dataMode ? dataWorkspaces : undefined
+const dataServices = [
+  'scheduler', 'scheduler-proxy',
+  'seatunnel', 'seatunnel-web-init', 'seatunnel-web-api', 'seatunnel-web',
+  'doris-fe', 'doris-be', 'doris-portal-init', 'doris-proxy',
+  'auth', 'gateway', 'portal',
+]
 
 function prepare() {
   mkdirSync(stateDir, { recursive: true })
@@ -71,25 +81,25 @@ function prepare() {
   }
 }
 
-if (!['up', 'up-core', 'ps', 'down', 'check', 'verify'].includes(action)) {
-  throw new Error('Use up, up-core, ps, down, check or verify')
+if (!['up', 'up-data', 'up-core', 'ps', 'down', 'check', 'verify', 'verify-data'].includes(action)) {
+  throw new Error('Use up, up-data, up-core, ps, down, check, verify or verify-data')
 }
 
-if (['up', 'up-core', 'check', 'verify'].includes(action)) syncCatalog()
+if (['up', 'up-data', 'up-core', 'check', 'verify', 'verify-data'].includes(action)) syncCatalog()
 prepare()
 const compose = ['compose', '--env-file', envFile]
 if (existsSync(overrides)) compose.push('--env-file', overrides)
 compose.push('-f', join(dev, 'compose.yml'))
 if (useComponents) compose.push('-f', join(dev, 'compose.components.yml'))
 
-if (action === 'verify') {
-  await verifyPortal({ compose, portal: portalOrigin, realmFile, args: process.argv.slice(3) })
+if (normalized === 'verify') {
+  await verifyPortal({ compose, portal: portalOrigin, realmFile, args: process.argv.slice(3), scopes })
   process.exit(0)
 }
 
-if (action === 'up' || action === 'up-core') {
+if (normalized === 'up' || normalized === 'up-core') {
   if (useComponents) {
-    componentOrigins(compose)
+    componentOrigins(compose, scopes)
     const defaultSeatunnelImage = 'data-development-portal/seatunnel-dev:3.1.0'
     const image = spawnSync('docker', [...compose, 'config', '--images', 'seatunnel'], { encoding: 'utf8' })
     if (image.error) throw image.error
@@ -104,16 +114,17 @@ if (action === 'up' || action === 'up-core') {
   console.log(`Portal: ${portalOrigin}`)
   console.log(`Local account: admin. Its password is DEV_INITIAL_PASSWORD in ${envFile}`)
   compose.push('up', '--build', '-d', '--wait', '--wait-timeout', '900')
-} else if (action === 'check') {
-  componentOrigins(compose)
+  if (dataMode) compose.push(...dataServices)
+} else if (normalized === 'check') {
+  componentOrigins(compose, scopes)
   compose.push('config', '--quiet')
 } else {
-  compose.push(action)
+  compose.push(normalized)
 }
 const result = spawnSync('docker', compose, { stdio: 'inherit' })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1
-if (action === 'up' && result.status === 0) {
+if (normalized === 'up' && result.status === 0) {
   // Re-read the command prefix without the Compose up arguments.
-  checkProxyFiles(compose.slice(0, compose.indexOf('up')))
+  checkProxyFiles(compose.slice(0, compose.indexOf('up')), scopes)
 }

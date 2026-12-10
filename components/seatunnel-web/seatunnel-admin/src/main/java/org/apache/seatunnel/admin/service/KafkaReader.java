@@ -1,6 +1,7 @@
 package org.apache.seatunnel.admin.service;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.typesafe.config.ConfigRenderOptions;
 import com.typesafe.config.ConfigValueFactory;
 import org.apache.kafka.clients.admin.Admin;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,9 +38,65 @@ public class KafkaReader {
 
     public String connectionParams(String json) {
         var connection = connection(json);
-        return JSON.toJSONString(Map.of(
-                "bootstrapServers", connection.bootstrapServers(),
-                "securityProtocol", connection.protocol().name()));
+        JSONObject params = JSON.parseObject(json);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bootstrapServers", connection.bootstrapServers());
+        result.put("securityProtocol", connection.protocol().name());
+        String topic = optionalText(params, "topic", 249);
+        if (topic != null) {
+            validateTopic(topic);
+        }
+        String consumerGroup = optionalText(params, "consumerGroup", 249);
+        if (consumerGroup != null && !TOPIC.matcher(consumerGroup).matches()) {
+            throw new IllegalArgumentException("Kafka 消费组格式不正确");
+        }
+        result.put("topic", topic);
+        result.put("consumerGroup", consumerGroup == null
+                ? "seatunnel-web-consumer"
+                : consumerGroup);
+        result.put("startMode", startMode(params.getString("startMode"), false));
+        result.put("format", format(params.getString("format")));
+        result.put("commitOnCheckpoint", params.containsKey("commitOnCheckpoint")
+                ? params.getBooleanValue("commitOnCheckpoint")
+                : true);
+        return JSON.toJSONString(result);
+    }
+
+    private String optionalText(JSONObject params, String key, int maxLength) {
+        String value = params.getString(key);
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        value = value.trim();
+        if (value.length() > maxLength) {
+            throw new IllegalArgumentException("Kafka " + key + " is too long");
+        }
+        return value;
+    }
+
+    private String startMode(String value, boolean required) {
+        if (value == null || value.isBlank()) {
+            if (required) {
+                throw new IllegalArgumentException("请选择 Kafka 起始位点");
+            }
+            return "group_offsets";
+        }
+        String normalized = value.toLowerCase();
+        if (!List.of("earliest", "latest", "group_offsets").contains(normalized)) {
+            throw new IllegalArgumentException("Kafka 起始位点请选择 earliest、latest 或 group_offsets");
+        }
+        return normalized;
+    }
+
+    private String format(String value) {
+        if (value == null || value.isBlank()) {
+            return "json";
+        }
+        String normalized = value.toLowerCase();
+        if (!List.of("json", "text").contains(normalized)) {
+            throw new IllegalArgumentException("Kafka 消息格式请选择 json 或 text");
+        }
+        return normalized;
     }
 
     private Connection connection(String json) {
@@ -146,9 +204,17 @@ public class KafkaReader {
 
     public String configuration(String json, String topic, String startMode) {
         validateTopic(topic);
-        if (!List.of("earliest", "latest").contains(startMode)) {
-            throw new IllegalArgumentException("请选择最早或最新位点");
+        JSONObject params = JSON.parseObject(json);
+        String effectiveStartMode = startMode == null || startMode.isBlank()
+                ? startMode(params.getString("startMode"), false)
+                : startMode(startMode, true);
+        String consumerGroup = optionalText(params, "consumerGroup", 249);
+        if (consumerGroup == null) {
+            consumerGroup = "seatunnel-web-reader-" + UUID.randomUUID();
         }
+        String format = format(params.getString("format"));
+        boolean commitOnCheckpoint = !params.containsKey("commitOnCheckpoint")
+                || Boolean.parseBoolean(String.valueOf(params.get("commitOnCheckpoint")));
         var connection = connection(json);
         return """
                 env {
@@ -161,8 +227,8 @@ public class KafkaReader {
                     topic = %s
                     consumer.group = %s
                     start_mode = %s
-                    format = "text"
-                    commit_on_checkpoint = true
+                    format = %s
+                    commit_on_checkpoint = %s
                     kafka.config {
                       "security.protocol" = %s
                       "allow.auto.create.topics" = "false"
@@ -173,8 +239,8 @@ public class KafkaReader {
                   Console {}
                 }
                 """.formatted(quote(connection.bootstrapServers()), quote(topic),
-                quote("seatunnel-web-reader-" + UUID.randomUUID()), quote(startMode),
-                quote(connection.protocol().name()));
+                quote(consumerGroup), quote(effectiveStartMode), quote(format),
+                commitOnCheckpoint, quote(connection.protocol().name()));
     }
 
     private Map<String, Object> properties(String json) {

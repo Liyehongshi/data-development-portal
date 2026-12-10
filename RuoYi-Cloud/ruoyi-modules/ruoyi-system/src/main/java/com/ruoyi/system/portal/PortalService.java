@@ -2,6 +2,8 @@ package com.ruoyi.system.portal;
 
 import java.net.URI;
 import java.net.HttpCookie;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -20,6 +22,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.core.utils.StringUtils;
@@ -32,6 +35,7 @@ public class PortalService
 {
     private static final Logger log = LoggerFactory.getLogger(PortalService.class);
     private static final String WORKFLOW_PERMISSION = "portal:entry:scheduler-runs";
+    private static final String PROJECTS_PERMISSION = "portal:entry:scheduler-projects";
     private final PortalProperties settings;
     private final RestClient client;
 
@@ -163,6 +167,41 @@ public class PortalService
         }
     }
 
+    public JSONObject schedulerProjects(int pageNo, int pageSize, String searchVal)
+    {
+        AuthUtil.checkPermi(PROJECTS_PERMISSION);
+        PortalProperties.Scheduler scheduler = requireScheduler();
+        int page = Math.max(1, pageNo);
+        int size = Math.max(1, Math.min(100, pageSize));
+        if (!SecurityUtils.isAdmin())
+        {
+            return schedulerAuthorizedProjects(schedulerApiUrl(scheduler), searchVal, page, size);
+        }
+        String search = StringUtils.isBlank(searchVal) ? "" : encodeQuery(searchVal);
+        String endpoint = schedulerApiUrl(scheduler) + "/projects?pageNo=" + page + "&pageSize=" + size
+                + "&searchVal=" + search;
+        return schedulerData(endpoint, "DolphinScheduler 项目列表暂时不可用");
+    }
+
+    public JSONObject schedulerWorkflowInstances(String projectCode, int pageNo, int pageSize)
+    {
+        AuthUtil.checkPermi(WORKFLOW_PERMISSION);
+        PortalProperties.Scheduler scheduler = requireScheduler();
+        if (!validProject(projectCode))
+        {
+            throw new ServiceException("项目编号无效");
+        }
+        if (!SecurityUtils.isAdmin() && !projectCode.equals(scheduler.projectCode()))
+        {
+            throw new ServiceException("无权访问该项目");
+        }
+        int page = Math.max(1, pageNo);
+        int size = Math.max(1, Math.min(100, pageSize));
+        String endpoint = schedulerApiUrl(scheduler) + "/projects/" + projectCode
+                + "/workflow-instances?pageNo=" + page + "&pageSize=" + size;
+        return schedulerData(endpoint, "DolphinScheduler 工作流实例列表暂时不可用");
+    }
+
     public String guestToken(String target)
     {
         PortalProperties.Target destination = getTarget(target);
@@ -245,9 +284,112 @@ public class PortalService
         return target;
     }
 
-    private static boolean validProject(String projectCode)
+    private PortalProperties.Scheduler requireScheduler()
     {
-        return projectCode != null && projectCode.matches("[0-9]{1,19}");
+        PortalProperties.Scheduler scheduler = settings.scheduler();
+        if (scheduler == null || StringUtils.isAnyBlank(scheduler.apiUrl(), scheduler.token()))
+        {
+            throw new ServiceException("DolphinScheduler 服务尚未配置");
+        }
+        schedulerApiUrl(scheduler);
+        return scheduler;
+    }
+
+    private static String schedulerApiUrl(PortalProperties.Scheduler scheduler)
+    {
+        try
+        {
+            return baseUrl(scheduler.apiUrl());
+        }
+        catch (IllegalArgumentException ex)
+        {
+            throw new ServiceException("DolphinScheduler 服务配置错误");
+        }
+    }
+
+    private JSONObject schedulerAuthorizedProjects(String api, String searchVal, int page, int size)
+    {
+        String allowedProject = settings.scheduler().projectCode();
+        List<JSONObject> matches = new ArrayList<>();
+        if (validProject(allowedProject))
+        {
+            int upstreamPage = 1;
+            int upstreamTotal;
+            do
+            {
+                String endpoint = api + "/projects?pageNo=" + upstreamPage
+                        + "&pageSize=100&searchVal=";
+                JSONObject data = schedulerData(endpoint, "DolphinScheduler 项目列表暂时不可用");
+                JSONArray rows = data.getJSONArray("totalList");
+                if (rows != null)
+                {
+                    for (int index = 0; index < rows.size(); index++)
+                    {
+                        JSONObject row = rows.getJSONObject(index);
+                        String name = row.getString("name");
+                        if (allowedProject.equals(row.getString("code"))
+                                && (StringUtils.isBlank(searchVal)
+                                        || (name != null && name.contains(searchVal))))
+                        {
+                            matches.add(row);
+                        }
+                    }
+                }
+                upstreamTotal = data.getIntValue("total");
+                upstreamPage++;
+            }
+            while ((upstreamPage - 1) * 100 < upstreamTotal && upstreamPage <= 100);
+        }
+        int from = Math.min((page - 1) * size, matches.size());
+        int to = Math.min(from + size, matches.size());
+        JSONObject result = new JSONObject();
+        result.put("total", matches.size());
+        result.put("totalList", new JSONArray(matches.subList(from, to)));
+        return result;
+    }
+
+    private JSONObject schedulerData(String endpoint, String message)
+    {
+        try
+        {
+            String payload = client.get().uri(URI.create(endpoint))
+                    .header("token", settings.scheduler().token()).retrieve().body(String.class);
+            JSONObject result = JSON.parseObject(payload);
+            JSONObject data = result == null || result.getIntValue("code", -1) != 0 ? null
+                    : result.getJSONObject("data");
+            if (data == null)
+            {
+                throw new ServiceException(message);
+            }
+            return data;
+        }
+        catch (RestClientException | IllegalArgumentException | JSONException ex)
+        {
+            log.warn("DolphinScheduler data could not be loaded ({})", ex.getClass().getSimpleName());
+            throw new ServiceException(message);
+        }
+    }
+
+    private static String encodeQuery(String value)
+    {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    static boolean validProject(String projectCode)
+    {
+        if (projectCode == null || !projectCode.matches("[0-9]{1,19}"))
+        {
+            return false;
+        }
+        try
+        {
+            Long.parseLong(projectCode);
+            return true;
+        }
+        catch (NumberFormatException ex)
+        {
+            return false;
+        }
     }
 
     private static String dashboardId(String value)

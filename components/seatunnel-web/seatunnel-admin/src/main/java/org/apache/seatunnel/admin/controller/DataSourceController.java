@@ -89,6 +89,16 @@ public class DataSourceController {
         return Result.buildSuc(dataSourceService.create(dto));
     }
 
+    @GetMapping("/{id}")
+    @Operation(summary = "Get data source detail", description = "Returns one data source by ID")
+    public Result<DataSourceVO> detail(@PathVariable Long id) {
+        DataSourceVO dataSource = dataSourceService.selectById(id);
+        if (dataSource == null) {
+            throw new IllegalArgumentException("Data source does not exist: " + id);
+        }
+        return Result.buildSuc(dataSource);
+    }
+
     /**
      * Updates an existing data source.
      *
@@ -231,7 +241,7 @@ public class DataSourceController {
                     description = "Database type",
                     required = true,
                     example = "MYSQL",
-                    schema = @Schema(allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "SQLSERVER", "CLICKHOUSE"})
+                    schema = @Schema(allowableValues = {"MYSQL", "POSTGRESQL", "ORACLE", "DORIS", "STARROCKS", "CLICKHOUSE", "SQLSERVER"})
             )
             @RequestParam("dbType") String dbType) {
         log.info("Retrieving data source options for dbType: {}", dbType);

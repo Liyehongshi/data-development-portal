@@ -37,7 +37,7 @@ public class SeatunnelJobInstanceVO {
 
     private RunMode runMode;
     private String jobStatus;
-    private String jobEngineId;
+    private Long jobEngineId;
     private JobMode jobType;
     private String errorMessage;
 
