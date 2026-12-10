@@ -60,8 +60,13 @@ jobs:
         with:
           sparse-checkout: |
             dev
+            RuoYi-Cloud-Vue3/src/api/portal
+            RuoYi-Cloud-Vue3/src/views/data-integration
             RuoYi-Cloud/deploy/portal
+            RuoYi-Cloud/ruoyi-modules/ruoyi-system/src/main/java/com/ruoyi/system/portal
+            RuoYi-Cloud/ruoyi-modules/ruoyi-system/src/main/resources/portal
             RuoYi-Cloud/sql
+            components/seatunnel-web/seatunnel-admin/src/main/java/org/apache/seatunnel/admin/service/impl
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
