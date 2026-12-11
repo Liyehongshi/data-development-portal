@@ -42,6 +42,32 @@ server {
         return 200 '<!doctype html><meta charset="utf-8"><title>DolphinScheduler</title><script defer src="/portal/start.js" data-login-path="/dolphinscheduler/oauth2/authorization/portal"></script>';
     }
 
+    location = /portal/api-connect {
+        default_type text/html;
+        add_header Cache-Control no-store always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'" always;
+        return 200 '<!doctype html><meta charset="utf-8"><title>DolphinScheduler</title><script defer src="/portal/start.js" data-login-path="/dolphinscheduler/oauth2/authorization/portal" data-scheduler-api="true"></script>';
+    }
+
+    location = /portal/native {
+        default_type text/html;
+        add_header Cache-Control no-store always;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'" always;
+        return 200 '<!doctype html><meta charset="utf-8"><title>DolphinScheduler</title><script defer src="/portal/start.js" data-login-path="/dolphinscheduler/oauth2/authorization/portal" data-scheduler-native="true"></script>';
+    }
+
+    location = /portal/api-exchange {
+        if ($request_method != POST) { return 405; }
+        client_max_body_size 1k;
+        proxy_pass ${PORTAL_DS_SYSTEM_UPSTREAM}/portal/dolphinscheduler/session-exchange;
+        proxy_pass_request_headers off;
+        proxy_set_header Content-Type application/x-www-form-urlencoded;
+        proxy_set_header X-Scheduler-Service-Key "${PORTAL_SCHEDULER_SESSION_SERVICE_KEY}";
+        proxy_set_header X-Scheduler-Native-Session $cookie_sessionId;
+        add_header Cache-Control no-store always;
+    }
+
     location /dolphinscheduler/ui/ {
         proxy_pass ${PORTAL_DS_UPSTREAM};
         proxy_set_header Host $http_host;

@@ -30,6 +30,50 @@
 
 DolphinScheduler、OpenMetadata 和 Superset 通过 `/portal/connect` 自动复用 Keycloak 会话，原生回调完成后返回门户原路由并加载工作台。组件令牌由组件管理。为了让浏览器在门户页签里保留组件会话，使用同站点的门户和组件子域。
 
+### DolphinScheduler API 适配器
+
+System 使用 `PORTAL_SCHEDULER_API_URL` 连接内部 DolphinScheduler API，并从 `PORTAL_SCHEDULER_USER_BINDINGS` 读取逐用户绑定。本地 Compose 使用 `DEV_SCHEDULER_USER_BINDINGS` 提供同一配置。键是若依用户 ID，原生用户 ID 和 API Token 由 DolphinScheduler 管理。下面是配置形状示例。
+
+```json
+{"42":{"nativeUserId":7}}
+```
+
+通过部署配置提供映射。在 System 和调度器代理配置相同的 `PORTAL_SCHEDULER_SESSION_SERVICE_KEY`，由密钥管理提供至少 32 字符的独立密钥。代理通过 `PORTAL_DS_SYSTEM_UPSTREAM` 访问内部 System，生产环境应限制该地址的网络访问。调度会话缺失或过期时，读取接口返回业务码 428。工作流开发页首次收到该状态时自动发起原生 OIDC，失败后可从页面手动重试。票据一次有效并在两分钟内过期。会话最长缓存一小时，每次读取验证原生用户和角色。项目和工作流实例继续由原生项目权限控制。可选的 `token` 字段用于绑定用户自己的原生 API Token，撤销后拒绝后续请求。
+
+项目和工作流定义分页分别通过 `GET /portal/dolphinscheduler/projects` 和 `GET /portal/dolphinscheduler/projects/{projectCode}/workflows` 提供，均使用 `portal:entry:scheduler-projects`。实例分页使用 `GET /portal/dolphinscheduler/projects/{projectCode}/workflow-instances`，需要 `portal:entry:scheduler-runs`。项目和工作流编码以十进制字符串返回。
+
+项目创建、工作流创建、任务日志和文件传输要求逐用户 OIDC 会话。 `POST /portal/dolphinscheduler/projects/{projectCode}/workflows` 使用 `scheduler:workflow:create`。DolphinScheduler 还会校验当前用户对目标项目的写权限。先运行 `node dev/portal-catalog.mjs` 生成菜单，再把 `RuoYi-Cloud/sql/data-portal-menu.sql` 应用到若依菜单库。各操作权限见 [授权矩阵](authorization-matrix.md)。
+
+门户 DAG 使用 `GET /portal/dolphinscheduler/projects/{projectCode}/workflows/{workflowCode}/dag` 回读。创建通过 `POST /portal/dolphinscheduler/projects/{projectCode}/workflows/dag`，沿用 `scheduler:workflow:create`。更新通过 `PUT /portal/dolphinscheduler/projects/{projectCode}/workflows/{workflowCode}/dag`，需要 `scheduler:workflow:edit`。写入需要逐用户 OIDC 会话和 DolphinScheduler 项目写权限。DAG 支持 Shell、Python、HTTP、SQL 和 SeaTunnel 引擎内联配置，更新仅接受下线、参数模式受支持的定义。SQL 下拉通过 `GET /portal/dolphinscheduler/dag/datasources?type=MYSQL` 读取原生用户可访问的数据源，仅返回 ID 和名称。适配层保存前检查原生版本，原生 API 的读写操作之间仍可能发生并发变更。
+
+`GET /portal/dolphinscheduler/dag/task-types` 返回锁定版本的全部节点及其配置入口。标准批任务可提交原生 `taskParams` JSON，最多 32768 字符，由 DolphinScheduler 执行任务参数和资源权限校验。已有节点留空时保留原参数。节点目录描述源码能力，运行还依赖部署的 Worker 插件和环境。
+
+工作流操作以 `/portal/dolphinscheduler/projects/{projectCode}/workflows/{workflowCode}` 为前缀。 `POST /release` 需要 `scheduler:workflow:publish`，`POST /run` 需要 `scheduler:workflow:run`，返回原生实例编号。删除工作流需要 `scheduler:workflow:delete`，并提交完整名称确认。定时查询使用 `GET /schedule`，其余定时操作需要 `scheduler:workflow:schedule`，沿用 DolphinScheduler 的原生定时和权限检查。已有定时更新保留告警、Worker Group、租户、环境和优先级。
+
+工作流复制通过相同前缀的 `POST /copy`，需要 `scheduler:workflow:copy`。项目定时列表使用 `GET /portal/dolphinscheduler/projects/{projectCode}/workflow-schedules`。实例列表可通过 `workflowCode` 限定定义。实例编辑、控制和删除分别需要 `scheduler:instance:edit`、`scheduler:instance:control` 和 `scheduler:instance:delete`。实例编辑调用原生实例更新并使用 `syncDefine=false`，控制和删除前核对项目归属和原生状态。
+
+项目工作台在项目路径下提供 `/overview`、`/parameters`、`/preferences`、`/workflows/{workflowCode}/tasks` 和 `/task-instances`。参数写入、偏好保存与启停、任务实例强制成功分别需要 `scheduler:project:parameters`、`scheduler:project:preferences` 和 `scheduler:task:control`。操作仍由 DolphinScheduler 校验原生项目权限。任务日志沿用分段脱敏接口。
+
+项目删除使用 `DELETE /portal/dolphinscheduler/projects/{projectCode}`，请求体包含当前项目名称，要求 `scheduler:project:delete` 和原生项目删除权限。已有部署需同步 `RuoYi-Cloud/sql/data-portal-menu.sql`。批量删除逐项调用对应的单条删除接口。
+
+角色验收需要两个独立的非管理员 Keycloak 用户，分别在若依和 DolphinScheduler 中绑定各自的账号。两人均授予工作流开发入口、实例查询权限和一个原生项目的查看权限。另建一个两人均无权限的项目。开发者需要门户和原生的创建项目权限，以及清理自己创建项目的原生权限。只读角色不授予门户创建项目权限。
+
+在 Git 之外的本地 JSON 文件配置 `developer` 和 `reader` 两个对象。各对象包含 `username` 和 `credentials`，其中 `credentials[0].value` 是临时测试密码。将两个项目编码分别以十进制字符串写入 `visibleProject` 和 `privateProject`。把配置文件路径放入 `DEV_SCHEDULER_ROLE_FIXTURE`，然后运行以下命令。
+
+```powershell
+node dev/local.mjs verify-data --target=scheduler-projects --scheduler-roles
+```
+
+验收脚本会检查两个账号对应不同的原生普通用户，验证已授权项目可读、未授权项目拒绝和创建权限差异。两个角色各自使用独立的浏览器会话，撤销开发者会话后会再次验证只读账号仍能读取已授权项目。
+
+```powershell
+node dev/local.mjs verify-data --target=scheduler-projects --scheduler-readonly --scheduler-adapter
+node dev/local.mjs verify-data --target=scheduler-projects --scheduler-readonly --scheduler-adapter --scheduler-expect-forbidden
+node dev/local.mjs verify-data --target=scheduler-projects --scheduler-session --scheduler-ui
+```
+
+前两条命令分别检查有效凭据和未授权场景。会话交换检查使用已绑定原生用户 ID 的本地账号，该映射只填写 `nativeUserId`。开发环境由 `dev/local.mjs` 生成代理密钥。回退时可打开原生工作台，移除绑定并重载 System 可停用新适配器。
+
 ## 代理环境变量与静态文件
 
 本目录下的 `*-proxy.conf.template` 都以模板方式挂载到 `/etc/nginx/templates/default.conf.template`，由 nginx 官方镜像的入口脚本用 `envsubst` 生成 `/etc/nginx/conf.d/default.conf`。直接把模板挂进 `conf.d/` 不会替换变量，nginx 会在启动时报未知变量。每个代理需要：

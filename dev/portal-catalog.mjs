@@ -40,7 +40,7 @@ function validateCatalog() {
   for (const [name, workspace] of Object.entries(workspaces)) {
     if (targets[workspace.default]?.workspace !== name) errors.push(`${name}: missing default target`)
     for (const item of workspace.permissions || []) {
-      if (!/^[A-Za-z][A-Za-z0-9]+$/.test(item.name || '') || !/^portal:[a-z0-9:-]+$/.test(item.perms || '')) {
+      if (!/^[A-Za-z][A-Za-z0-9]+$/.test(item.name || '') || !/^(portal|scheduler):[a-z0-9:-]+$/.test(item.perms || '')) {
         errors.push(`${name}: invalid permission menu`)
       }
       if (ids.has(item.id)) errors.push(`${name}: duplicate permission menu ${item.id}`)

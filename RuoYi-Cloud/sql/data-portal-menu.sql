@@ -8,8 +8,26 @@ DELETE FROM sys_menu WHERE menu_id BETWEEN 360801 AND 360999 OR menu_id = 4;
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time)
 VALUES
   (360801, '工作流开发', 0, 10, 'workflow', NULL, '', 'DataWorkflow', 1, 1, 'M', '0', '0', '', 'tree', 'admin', NOW()),
-  (360802, '工作流开发', 360801, 1, 'projects', 'portal/workspace/index', '{"target":"scheduler-projects"}', 'DataWorkflowProjects', 1, 1, 'C', '0', '0', 'portal:entry:scheduler-projects', 'tree', 'admin', NOW()),
+  (360802, '工作流开发', 360801, 1, 'projects', 'data-development/index', '{"target":"scheduler-projects"}', 'DataWorkflowProjects', 1, 1, 'C', '0', '0', 'portal:entry:scheduler-projects', 'tree', 'admin', NOW()),
   (360803, '历史运行实例链接', 360801, 90, '', NULL, '', 'DataWorkflowRunsLegacy', 1, 1, 'F', '1', '0', 'portal:entry:scheduler-runs', '', 'admin', NOW()),
+  (360804, '创建调度项目', 360801, 91, '', NULL, '', 'SchedulerProjectCreate', 1, 1, 'F', '1', '0', 'scheduler:project:create', '', 'admin', NOW()),
+  (360805, '查看调度任务日志', 360801, 92, '', NULL, '', 'SchedulerTaskLog', 1, 1, 'F', '1', '0', 'scheduler:task:log', '', 'admin', NOW()),
+  (360806, '下载调度资源', 360801, 93, '', NULL, '', 'SchedulerResourceDownload', 1, 1, 'F', '1', '0', 'scheduler:resource:list', '', 'admin', NOW()),
+  (360807, '上传调度资源', 360801, 94, '', NULL, '', 'SchedulerResourceUpload', 1, 1, 'F', '1', '0', 'scheduler:resource:manage', '', 'admin', NOW()),
+  (360808, '创建调度工作流', 360801, 95, '', NULL, '', 'SchedulerWorkflowCreate', 1, 1, 'F', '1', '0', 'scheduler:workflow:create', '', 'admin', NOW()),
+  (360809, '编辑调度工作流', 360801, 96, '', NULL, '', 'SchedulerWorkflowEdit', 1, 1, 'F', '1', '0', 'scheduler:workflow:edit', '', 'admin', NOW()),
+  (360810, '发布调度工作流', 360801, 97, '', NULL, '', 'SchedulerWorkflowPublish', 1, 1, 'F', '1', '0', 'scheduler:workflow:publish', '', 'admin', NOW()),
+  (360811, '运行调度工作流', 360801, 98, '', NULL, '', 'SchedulerWorkflowRun', 1, 1, 'F', '1', '0', 'scheduler:workflow:run', '', 'admin', NOW()),
+  (360812, '删除调度工作流', 360801, 99, '', NULL, '', 'SchedulerWorkflowDelete', 1, 1, 'F', '1', '0', 'scheduler:workflow:delete', '', 'admin', NOW()),
+  (360822, '管理工作流定时', 360801, 100, '', NULL, '', 'SchedulerWorkflowSchedule', 1, 1, 'F', '1', '0', 'scheduler:workflow:schedule', '', 'admin', NOW()),
+  (360823, '复制调度工作流', 360801, 101, '', NULL, '', 'SchedulerWorkflowCopy', 1, 1, 'F', '1', '0', 'scheduler:workflow:copy', '', 'admin', NOW()),
+  (360824, '编辑运行实例', 360801, 102, '', NULL, '', 'SchedulerInstanceEdit', 1, 1, 'F', '1', '0', 'scheduler:instance:edit', '', 'admin', NOW()),
+  (360825, '控制运行实例', 360801, 103, '', NULL, '', 'SchedulerInstanceControl', 1, 1, 'F', '1', '0', 'scheduler:instance:control', '', 'admin', NOW()),
+  (360826, '删除运行实例', 360801, 104, '', NULL, '', 'SchedulerInstanceDelete', 1, 1, 'F', '1', '0', 'scheduler:instance:delete', '', 'admin', NOW()),
+  (360827, '管理调度项目参数', 360801, 105, '', NULL, '', 'SchedulerProjectParameters', 1, 1, 'F', '1', '0', 'scheduler:project:parameters', '', 'admin', NOW()),
+  (360828, '管理调度项目偏好', 360801, 106, '', NULL, '', 'SchedulerProjectPreferences', 1, 1, 'F', '1', '0', 'scheduler:project:preferences', '', 'admin', NOW()),
+  (360829, '控制调度任务实例', 360801, 107, '', NULL, '', 'SchedulerTaskControl', 1, 1, 'F', '1', '0', 'scheduler:task:control', '', 'admin', NOW()),
+  (360830, '删除调度项目', 360801, 108, '', NULL, '', 'SchedulerProjectDelete', 1, 1, 'F', '1', '0', 'scheduler:project:delete', '', 'admin', NOW()),
   (360813, '数据集成', 0, 9, 'integration', NULL, '', 'DataIntegration', 1, 1, 'M', '0', '0', '', 'tree', 'admin', NOW()),
   (360814, '数据集成', 360813, 1, 'seatunnel', 'data-integration/index', '{"target":"seatunnel-home"}', 'DataIntegrationSeaTunnel', 1, 1, 'C', '0', '0', 'portal:entry:seatunnel-home', 'tree', 'admin', NOW()),
   (360818, '数据源写权限', 360813, 90, '', NULL, '', 'SeaTunnelDatasourceWrite', 1, 1, 'F', '1', '0', 'portal:seatunnel:datasource:write', '', 'admin', NOW()),
@@ -37,7 +55,7 @@ ON DUPLICATE KEY UPDATE
   update_time = NOW();
 INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
 SELECT grants.role_id, grants.menu_id FROM portal_role_menu_grants grants
-INNER JOIN (SELECT 360801 AS menu_id UNION ALL SELECT 360802 AS menu_id UNION ALL SELECT 360813 AS menu_id UNION ALL SELECT 360814 AS menu_id UNION ALL SELECT 360815 AS menu_id UNION ALL SELECT 360816 AS menu_id UNION ALL SELECT 360803 AS menu_id UNION ALL SELECT 360818 AS menu_id UNION ALL SELECT 360819 AS menu_id UNION ALL SELECT 360820 AS menu_id UNION ALL SELECT 360821 AS menu_id) menus ON menus.menu_id = grants.menu_id;
-INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES (1, 360801), (1, 360802), (1, 360813), (1, 360814), (1, 360815), (1, 360816), (1, 360803), (1, 360818), (1, 360819), (1, 360820), (1, 360821);
+INNER JOIN (SELECT 360801 AS menu_id UNION ALL SELECT 360802 AS menu_id UNION ALL SELECT 360813 AS menu_id UNION ALL SELECT 360814 AS menu_id UNION ALL SELECT 360815 AS menu_id UNION ALL SELECT 360816 AS menu_id UNION ALL SELECT 360803 AS menu_id UNION ALL SELECT 360804 AS menu_id UNION ALL SELECT 360805 AS menu_id UNION ALL SELECT 360806 AS menu_id UNION ALL SELECT 360807 AS menu_id UNION ALL SELECT 360808 AS menu_id UNION ALL SELECT 360809 AS menu_id UNION ALL SELECT 360810 AS menu_id UNION ALL SELECT 360811 AS menu_id UNION ALL SELECT 360812 AS menu_id UNION ALL SELECT 360822 AS menu_id UNION ALL SELECT 360823 AS menu_id UNION ALL SELECT 360824 AS menu_id UNION ALL SELECT 360825 AS menu_id UNION ALL SELECT 360826 AS menu_id UNION ALL SELECT 360827 AS menu_id UNION ALL SELECT 360828 AS menu_id UNION ALL SELECT 360829 AS menu_id UNION ALL SELECT 360830 AS menu_id UNION ALL SELECT 360818 AS menu_id UNION ALL SELECT 360819 AS menu_id UNION ALL SELECT 360820 AS menu_id UNION ALL SELECT 360821 AS menu_id) menus ON menus.menu_id = grants.menu_id;
+INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES (1, 360801), (1, 360802), (1, 360813), (1, 360814), (1, 360815), (1, 360816), (1, 360803), (1, 360804), (1, 360805), (1, 360806), (1, 360807), (1, 360808), (1, 360809), (1, 360810), (1, 360811), (1, 360812), (1, 360822), (1, 360823), (1, 360824), (1, 360825), (1, 360826), (1, 360827), (1, 360828), (1, 360829), (1, 360830), (1, 360818), (1, 360819), (1, 360820), (1, 360821);
 DROP TEMPORARY TABLE portal_role_menu_grants;
 COMMIT;

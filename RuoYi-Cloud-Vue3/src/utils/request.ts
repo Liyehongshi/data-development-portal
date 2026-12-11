@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { AxiosRequestConfig } from 'axios'
 import { ElNotification , ElMessageBox, ElMessage, ElLoading } from 'element-plus'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
@@ -9,6 +10,17 @@ import useUserStore from '@/store/modules/user'
 
 // 是否显示重新登录
 export let isRelogin = { show: false }
+
+export class BusinessError extends Error {
+  constructor(message: string, readonly code?: number) {
+    super(message)
+  }
+}
+
+export function requestWithBusinessError<T>(config: AxiosRequestConfig) {
+  const requestConfig = { ...config, handleBusinessError: true }
+  return service<unknown, T>(requestConfig)
+}
 
 // 创建axios实例
 const service = axios.create({
@@ -95,6 +107,8 @@ service.interceptors.response.use((res: any) => {
       })
     }
       return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
+    } else if (code !== 200 && res.config.handleBusinessError) {
+      return Promise.reject(new BusinessError(res.data.msg || msg, code))
     } else if (code === 500) {
       ElMessage({ message: msg, type: 'error' })
       return Promise.reject(new Error(msg))

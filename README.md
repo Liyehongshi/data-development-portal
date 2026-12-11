@@ -21,7 +21,7 @@
 
 当前门户左侧只显示数据集成、工作流开发、数据查询三个一级入口。数据集成对应 SeaTunnel Web，工作流开发对应 DolphinScheduler，数据查询对应 Doris。数据资产与分析报表的配置仍然保留，但在 OpenMetadata 和 Superset 启用前默认隐藏。 [授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
 
-工作流开发打开项目列表。选中项目后可从 DolphinScheduler 左栏进入工作流定义、实例和定时管理。已有工作流深链接在缺少项目或项目失效时仍会引导用户选择项目。
+工作流开发打开若依项目列表。使用「连接调度服务」建立逐用户会话，选择项目可查看运行实例。工作流定义和定时管理可从「原生工作台」进入。
 
 资产和血缘来自实际采集，质量页需要已有规则和执行结果，上下文内容由用户维护。通过 OpenMetadata 左侧导航的「连接」登记数据服务。 [OpenMetadata 页面对应关系](dev/README.md#openmetadata)
 
@@ -171,8 +171,62 @@ MySQL CDC 实时任务要求 MySQL 开启 `log_bin`、使用 `ROW` binlog，并�
 | [dev](dev/) 与 [.run](.run/) | Docker Compose、镜像构建和 IDEA 启动配置 |
 | [openspec](openspec/) | 需求、设计和任务记录 |
 | [开发辅助工具](docs/development-tools.md) | OpenSpec、CodeGraph、CodeRabbit、OpenCode、Diffblue Agents 和 QAT CLI 的安装与使用 |
+| [DolphinScheduler API 契约](docs/components/dolphinscheduler/API-INVENTORY.md) | 3.4.3 Controller、参数、响应、权限和运行状态 |
+| [DolphinScheduler 功能矩阵](docs/components/dolphinscheduler/FEATURE-MATRIX.md) | 原生路由、页面操作、UI Service 和后续若依覆盖计划 |
+| [DolphinScheduler 插件清单](docs/components/dolphinscheduler/TASK-PLUGIN-INVENTORY.md) | 实际任务类型、参数类、字段和原生表单入口 |
+| [DolphinScheduler DAG 模型](docs/components/dolphinscheduler/DATA-MODEL-AND-DAG.md) | 节点、关系、位置、全局参数和保存顺序 |
+| [DolphinScheduler 架构设计](docs/components/dolphinscheduler/ARCHITECTURE.md) | 自主前端、BFF、Long 字符串和 DAG 序列化边界 |
+| [DolphinScheduler 安全边界](docs/components/dolphinscheduler/SECURITY-AND-PERMISSIONS.md) | 当前门户 Token 风险、原生资源权限和后续控制要求 |
+| [DolphinScheduler 运行证据](docs/components/dolphinscheduler/RUNTIME-VERIFICATION.md) | 已验证的环境证据和尚未执行的业务验收 |
 
 在独立环境中复用配置时，请参阅 [门户部署与认证说明](RuoYi-Cloud/deploy/portal/README.md)。
+
+### DolphinScheduler 3.4.3 审计
+
+当前若依页面提供项目和工作流实例的只读查询，并保留原生工作台入口。审计以锁定的 3.4.3 源码为准，238 个 HTTP 操作已与运行 OpenAPI 匹配。
+
+项目创建、分段日志及租户资源根目录文件上传下载已接入门户 API，并用本地管理员的 OIDC 会话验证。已有部署需同步 `RuoYi-Cloud/sql/data-portal-menu.sql`，才能在角色管理中分配对应按钮权限。创建表单、日志和资源页面及普通用户和只读角色联调仍待完成。
+
+- [API 契约与源码位置](docs/components/dolphinscheduler/API-INVENTORY.md)
+- [原生功能覆盖矩阵](docs/components/dolphinscheduler/FEATURE-MATRIX.md)
+- [运行证据与联调阻断](docs/components/dolphinscheduler/RUNTIME-VERIFICATION.md)
+- [架构及后续 OpenSpec 阶段](docs/components/dolphinscheduler/ARCHITECTURE.md)
+
+运行环境在线时可重新生成审计结果。
+
+```powershell
+node dev/dolphinscheduler-audit.mjs
+node --test dev/dolphinscheduler-audit.test.mjs
+openspec validate --all
+```
+
+默认从本地调度器代理读取 `/dolphinscheduler/v3/api-docs`。运行环境离线时可用 `node dev/dolphinscheduler-audit.mjs --offline --check` 复核源码。原生 OIDC 项目分页、工作流写入和门户支持的 DAG 参数往返已验证。调度执行及普通角色隔离仍待验收。
+
+`add-dolphinscheduler-api-adapter` 的项目和工作流实例分页已通过真实环境联调，验证了长整数项目编码。管理员浏览器回归通过 OIDC 会话交换、票据重放拒绝、撤销及原生工作台回退。普通开发者和只读用户的隔离验收需要配置 `DEV_SCHEDULER_ROLE_FIXTURE`，配置方法及命令见 [门户部署说明](RuoYi-Cloud/deploy/portal/README.md#dolphinscheduler-api-适配器)。
+
+使用统一身份登录后，首次进入工作流开发页会在需要时自动连接 DolphinScheduler，并返回原页面加载项目。连接失败时，可从页面手动重试。
+
+进入项目后，可查看项目概览、管理项目级别参数和项目偏好设置，也可在工作流定义、工作流实例和工作流定时页签管理调度。定义页支持查看实例、编辑、发布、运行、配置定时、定时上下线、复制和删除。已上线的定义需先下线再编辑。删除定义需输入完整名称，原生服务会清理其定时和历史运行记录。
+
+「任务」按工作流列出节点定义，可打开门户 DAG 查看或编辑。「任务实例」支持按运行方式、名称、状态、执行用户、主机和时间筛选，可从工作流实例定位到对应任务并分页查看、下载脱敏日志。具备控制权限时，可对原生允许的任务使用「强制成功」。
+
+项目、工作流定义、工作流实例、工作流定时和项目参数支持勾选当前页记录后批量删除。确认框列出条目和删除影响，输入「删除」后才提交。若部分条目无法删除，结果会显示相应条目和原因。删除项目须具备项目删除权限，且项目内的工作流定义须先清理。
+
+实例页展示运行类型、调度时间、起止时间、时长、次数、容错与空跑标识、执行用户和主机。按实例状态提供编辑、重跑、重跑失败任务、暂停、恢复、停止及删除。实例编辑保存到该实例的定义版本。定时页按项目分页列出定时配置和 Worker、租户、环境，支持编辑、上下线、删除及原生 Quartz 触发预览。原生项目入口在页面右上角。
+
+「节点类型」下拉框可搜索 DolphinScheduler 3.4.3 的 37 种原生类型。Shell、Python、HTTP、SQL 和 SeaTunnel 使用专用表单；其他标准批任务可填写原生 `taskParams` JSON。子工作流、跨工作流依赖、条件、Switch 和 Flink 流任务由原生项目工作台配置。点击连线上的圆点后可用「删除连线」或 Delete 键删除。功能差异与接口来源见 [工作流开发对照](docs/components/dolphinscheduler/AUDIT-SUMMARY.md#工作流开发对照)。
+
+浏览器验收命令会创建并清理临时项目和下线工作流，覆盖拖动、连线、环路拒绝、创建、更新及原生定义回读。
+
+```bash
+node dev/local.mjs verify-data --target=scheduler-projects --scheduler-session --scheduler-ui --scheduler-write
+```
+
+将末尾参数替换为 `--scheduler-run` 可在本地 Worker 上手动运行一次混合 DAG。该验收会创建并清理专用 MySQL 测试库和只读用户。Worker 配置及最近一次运行结果见 [DolphinScheduler 运行验证](docs/components/dolphinscheduler/RUNTIME-VERIFICATION.md#门户混合-dag-的-worker-执行)。
+
+将末尾参数替换为 `--scheduler-lifecycle` 可用临时项目验收定义复制与上下线、Cron 预览和定时管理、手动运行、实例编辑、重跑、重跑失败任务、暂停请求、停止、恢复和删除。运行中的 Shell 任务收到原生暂停请求后仍可能执行到完成。开发镜像包含 Worker 停止 Shell 子进程所需的 `pstree`。
+
+同一回归命令也覆盖项目概览、项目参数增改删、偏好保存和连续启停、新任务默认重试配置的原生回读、任务列表定位 DAG，以及批任务实例的工作流联动、日志查看与下载和强制成功。已使用本地管理员会话验证这些操作。普通角色和流任务运行需要独立的验收环境。
 
 ## 许可证
 

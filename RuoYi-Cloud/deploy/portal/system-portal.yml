@@ -30,6 +30,8 @@ data-portal:
     api-url: ${PORTAL_SCHEDULER_API_URL:}
     project-code: ${PORTAL_SCHEDULER_PROJECT_CODE:}
     token: ${PORTAL_SCHEDULER_TOKEN:}
+    user-bindings: ${PORTAL_SCHEDULER_USER_BINDINGS:}
+    session-service-key: ${PORTAL_SCHEDULER_SESSION_SERVICE_KEY:}
   superset:
     api-url: ${PORTAL_SUPERSET_API_URL:}
     username: ${PORTAL_SUPERSET_SERVICE_USERNAME:}
