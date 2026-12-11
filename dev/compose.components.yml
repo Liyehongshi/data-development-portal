@@ -18,6 +18,7 @@ services:
       PORTAL_SCHEDULER_ORIGIN: http://127.0.0.1:11246
       PORTAL_SCHEDULER_LOGIN_PATH: /portal/connect
       PORTAL_SCHEDULER_API_URL: http://scheduler:12345/dolphinscheduler
+      PORTAL_SCHEDULER_SESSION_SERVICE_KEY: ${DEV_SCHEDULER_SESSION_SERVICE_KEY:-}
       PORTAL_METADATA_ORIGIN: http://127.0.0.1:18586
       PORTAL_METADATA_LOGIN_PATH: /portal/connect
       PORTAL_SUPERSET_ORIGIN: http://127.0.0.1:18089
@@ -38,7 +39,11 @@ services:
       - seatunnel-connectors:/portal/seatunnel-connectors
 
   scheduler:
-    image: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
+    build:
+      context: ./images
+      dockerfile: dolphinscheduler.Dockerfile
+      args:
+        DOLPHINSCHEDULER_IMAGE: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
     environment:
       JAVA_OPTS: '-Xms128m -Xmx1g'
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/portal/dolphinscheduler-oidc.yml
@@ -68,6 +73,8 @@ services:
     environment:
       PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_DS_UPSTREAM: http://scheduler:12345
+      PORTAL_DS_SYSTEM_UPSTREAM: http://system:9201
+      PORTAL_SCHEDULER_SESSION_SERVICE_KEY: ${DEV_SCHEDULER_SESSION_SERVICE_KEY:-}
     volumes:
       - ../RuoYi-Cloud/deploy/portal/dolphinscheduler-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ../RuoYi-Cloud/deploy/portal/scheduler-project-check.js:/usr/share/nginx/html/scheduler-project-check.js:ro

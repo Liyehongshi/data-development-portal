@@ -6,6 +6,43 @@
   const loginPage = url => /\/(login|signin|signup)\/?$/.test(url.pathname) ||
     /^#\/(login|signin|signup)(?:[/?]|$)/.test(url.hash)
 
+  if (workspace === 'scheduler' && window.parent === window &&
+      sessionStorage.getItem('data-portal:scheduler-native') === 'true') return
+
+  const schedulerTicketKey = 'data-portal:scheduler-api-ticket'
+  const schedulerTicket = workspace === 'scheduler' && window.parent === window
+    ? sessionStorage.getItem(schedulerTicketKey) : null
+  if (schedulerTicket) {
+    const deadline = Date.now() + 30000
+    const interval = setInterval(async () => {
+      const current = new URL(location.href)
+      const complete = !loginPage(current) && !current.searchParams.has('sessionId') &&
+        document.cookie.split('; ').some(cookie => cookie.startsWith('sessionId='))
+      if (!complete && Date.now() < deadline) return
+      clearInterval(interval)
+      sessionStorage.removeItem(schedulerTicketKey)
+      let ready = false
+      if (complete) {
+        try {
+          const response = await fetch('/portal/api-exchange', {
+            method: 'POST',
+            body: new URLSearchParams({ ticket: schedulerTicket }),
+            redirect: 'error',
+            signal: AbortSignal.timeout(20000)
+          })
+          ready = response.status === 204
+        } catch {
+          ready = false
+        }
+      }
+      const destination = new URL('/component-session-return.html', portalOrigin)
+      destination.searchParams.set('origin', location.origin)
+      destination.searchParams.set('status', ready ? 'ready' : 'failed')
+      location.replace(destination.href)
+    }, 250)
+    return
+  }
+
   function componentEntry(path) {
     path = path.replace(/\/$/, '')
     const project = workspace === 'scheduler' && /^\/dolphinscheduler\/ui\/projects\/([1-9][0-9]{0,18})(?:\/|$)/.exec(path)?.[1]

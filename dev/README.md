@@ -109,7 +109,7 @@ DEV_DORIS_FE_IMAGE=portal-source/doris-fe:local
 DEV_DORIS_BE_IMAGE=portal-source/doris-be:local
 ```
 
-只填写已经构建或本地已有的镜像。Superset 的开发镜像还会添加本地 OIDC 和 Doris 驱动依赖。每次修改组件源码后重新构建对应镜像，再启动 `Portal Local` 应用新镜像。
+只填写已经构建或本地已有的镜像。Superset 的开发镜像还会添加本地 OIDC 和 Doris 驱动依赖。DolphinScheduler 开发镜像以 `DEV_DOLPHINSCHEDULER_IMAGE` 为基础镜像并安装 `psmisc`，供 Worker 停止 Shell 子进程。每次修改组件源码后重新构建对应镜像，再启动 `Portal Local` 应用新镜像。
 
 ### SeaTunnel
 
