@@ -80,7 +80,7 @@ function curl(request, options = []) {
   return result.stdout
 }
 
-async function authenticate(page, portal, realmFile, suppliedUser) {
+export async function authenticate(page, portal, realmFile, suppliedUser) {
   const user = suppliedUser ?? JSON.parse(readFileSync(realmFile, 'utf8')).users.find(entry => entry.username === 'admin')
   await page.goto(portal + '/login', { waitUntil: 'domcontentloaded' })
   const signIn = page.getByRole('button', { name: '统一身份登录' })
@@ -197,21 +197,28 @@ async function verifySchedulerRoles(browser, portal, origin, realmFile, fixture)
 
 async function verifySchedulerSessionAfterLogin(page, context, portal, origin, realmFile, user) {
   await authenticate(page, portal, realmFile, user)
+  return exchangeSchedulerSession(page, context, portal, origin)
+}
+
+async function exchangeSchedulerSession(page, context, portal, origin) {
   const token = (await context.cookies(portal)).find(cookie => cookie.name === 'Admin-Token')?.value
-  assert(token, '缺少角色门户会话')
+  assert(token, '缺少门户会话')
   const options = { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }
   const response = await context.request.post(`${portal}/prod-api/system/portal/dolphinscheduler/session-ticket`, options)
   const issued = await response.json()
-  assert.equal(issued.code, 200, '角色会话票据签发失败')
+  assert.equal(issued.code, 200, '调度会话票据签发失败')
   const destination = new URL(issued.data.url)
-  assert.equal(destination.origin, origin, '角色票据地址错误')
-  await page.goto(destination.href, { waitUntil: 'domcontentloaded' }).catch(error => {
-    if (!String(error.message).includes('ERR_ABORTED')) throw error
-  })
-  await page.waitForURL(url => url.origin === portal && url.pathname === '/component-session-return.html')
-  assert.equal(new URL(page.url()).searchParams.get('status'), 'ready', '角色会话交换失败')
+  assert.equal(destination.origin, origin, '调度票据地址错误')
+  const [exchange] = await Promise.all([
+    page.waitForResponse(response => response.url() === new URL('/portal/api-exchange', origin).href
+      && response.request().method() === 'POST'),
+    page.goto(destination.href, { waitUntil: 'domcontentloaded' }).catch(error => {
+      if (!String(error.message).includes('ERR_ABORTED')) throw error
+    })
+  ])
+  assert.equal(exchange.status(), 204, '调度会话交换失败')
   const session = (await context.cookies(origin)).find(cookie => cookie.name === 'sessionId')
-  assert(session, '缺少角色原生会话')
+  assert(session, '缺少调度原生会话')
   return { options, nativeOptions: { headers: { sessionId: session.value }, timeout: 15000 } }
 }
 
@@ -244,6 +251,7 @@ async function verifySchedulerReadOnly(page, context, portal, origin, adapter, e
   assert(result.code === 0 && Array.isArray(result.data?.totalList), '原生项目分页业务响应异常')
   console.log(`DolphinScheduler OIDC 与原生项目分页通过（总数 ${result.data.total}）`)
 
+  if (adapter && !expectForbidden) await exchangeSchedulerSession(page, context, portal, origin)
   const token = (await context.cookies(portal)).find(cookie => cookie.name === 'Admin-Token')?.value
   assert(token, '缺少门户会话')
   const namespace = adapter ? 'dolphinscheduler' : 'scheduler'
@@ -840,6 +848,16 @@ async function verifySchedulerSession(page, context, portal, origin, throughUi, 
 
   let ticket
   if (throughUi) {
+    const transitionVisibility = []
+    await page.exposeFunction('recordSchedulerTransition', visible => transitionVisibility.push(visible))
+    await page.addInitScript(schedulerOrigin => {
+      if (location.origin !== schedulerOrigin || !location.pathname.startsWith('/dolphinscheduler/ui/')) return
+      addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem('data-portal:scheduler-api-ticket')) {
+          window.recordSchedulerTransition(getComputedStyle(document.documentElement).visibility)
+        }
+      }, { once: true })
+    }, origin)
     const sessionRequired = page.getByText('DolphinScheduler 会话尚未建立', { exact: true })
     const [exchange] = await Promise.all([
       page.waitForRequest(request => request.url() === new URL('/portal/api-exchange', origin).href &&
@@ -854,6 +872,8 @@ async function verifySchedulerSession(page, context, portal, origin, throughUi, 
     await page.waitForURL(new URL(menuUrl('scheduler-projects'), portal).href)
     await page.getByRole('table').first().waitFor()
     await sessionRequired.waitFor({ state: 'hidden' })
+    assert(transitionVisibility.length && transitionVisibility.every(value => value === 'hidden'),
+      '工作流鉴权中转不应显示原生调度页面')
     const nativeLink = page.getByRole('link', { name: '原生工作台' })
     assert.equal(await nativeLink.getAttribute('href'), new URL('/portal/native', origin).href)
   } else {

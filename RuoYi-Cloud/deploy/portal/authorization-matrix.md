@@ -6,11 +6,12 @@
 | --- | --- | --- | --- |
 | `portal:entry:scheduler-projects` | 工作流开发 | 项目成员按项目和操作授权 | 工作流开发人员 |
 | `portal:entry:seatunnel-home` | 数据集成 | 绑定可用的 SeaTunnel Web 用户并授予对应操作权限 | 数据集成人员 |
-| `portal:entry:doris-console` | 数据查询 | 绑定独立 Doris 账号，仅授予所需库表和操作权限 | 获准访问数据的查询人员 |
+| `portal:entry:doris-workbench` | SQL 工作台 | 为门户用户配置独立只读 Doris 账号 | 获准访问数据的查询人员 |
+| `portal:entry:doris-console` | 原生控制台 | 绑定独立 Doris 账号，仅授予所需库表和操作权限 | 获准访问数据的查询人员 |
 
 ## 操作权限
 
-入口权限默认只读。需要在角色管理中额外授予以下隐藏按钮权限，才能执行写操作或任务运行。
+以下权限分别控制目录读取、SQL 执行及组件的业务操作。在角色管理中按需授予。
 
 | 若依权限 | 入口 | 操作范围 | 建议授予 |
 | --- | --- | --- | --- |
@@ -37,3 +38,5 @@
 | `portal:seatunnel:job:write` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
 | `portal:seatunnel:job:execute` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
 | `portal:seatunnel:connector:install` | 数据集成 | 门户 BFF 写或执行操作 | 数据集成人员 |
+| `doris:workbench:read` | 数据查询 | 浏览目录、字段和数据预览 | 获准访问数据的查询人员 |
+| `doris:workbench:execute` | 数据查询 | 执行只读查询及 EXPLAIN | 获准访问数据的查询人员 |

@@ -31,12 +31,26 @@ services:
       PORTAL_DORIS_ORIGIN: ${DEV_DORIS_ORIGIN:-http://127.0.0.1:18030}
       PORTAL_DORIS_LOGIN_PATH: /portal/session
       PORTAL_DORIS_API_ORIGIN: http://doris-fe:8030
+      PORTAL_DORIS_JDBC_URL: jdbc:mysql://doris-fe:9030/
       PORTAL_DORIS_PORTAL_ORIGIN: http://127.0.0.1:15173
       PORTAL_DORIS_SERVICE_KEY: ${DEV_DORIS_PORTAL_SERVICE_KEY:?Run the development launcher first}
       SPRING_APPLICATION_JSON: >-
-        {"data-portal":{"seatunnel":{"users":{"1":1}},"doris":{"users":{"1":{"username":"portal_doris_admin","password":"${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}"}}}}}
+        {"data-portal":{"seatunnel":{"users":{"1":1}},"doris":{"users":{"1":{"username":"portal_doris_admin","password":"${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}"}},"workbench":{"users":{"1":{"username":"portal_doris_query","password":"${DEV_DORIS_QUERY_PASSWORD:?Run the development launcher first}"}}}}}}
     volumes:
       - seatunnel-connectors:/portal/seatunnel-connectors
+
+  scheduler-db-init:
+    image: mysql:8.0
+    entrypoint: [/bin/sh, /init-dolphinscheduler.sh]
+    environment:
+      MYSQL_PWD: ${DEV_MYSQL_PASSWORD:?}
+      SCHEDULER_DB_PASSWORD: ${DEV_SCHEDULER_DB_PASSWORD:?Run the development launcher first}
+    volumes:
+      - ./images/dolphinscheduler-db-init.sh:/init-dolphinscheduler.sh:ro
+      - ../components/dolphinscheduler/dolphinscheduler-dao/src/main/resources/sql/dolphinscheduler_mysql.sql:/dolphinscheduler_mysql.sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   scheduler:
     build:
@@ -46,6 +60,11 @@ services:
         DOLPHINSCHEDULER_IMAGE: ${DEV_DOLPHINSCHEDULER_IMAGE:-apache/dolphinscheduler-standalone-server:3.4.3}
     environment:
       JAVA_OPTS: '-Xms128m -Xmx1g'
+      SPRING_PROFILES_ACTIVE: mysql
+      SPRING_SQL_INIT_MODE: never
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/dolphinscheduler?sslMode=DISABLED&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: dolphinscheduler
+      SPRING_DATASOURCE_PASSWORD: ${DEV_SCHEDULER_DB_PASSWORD:?Run the development launcher first}
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/portal/dolphinscheduler-oidc.yml
       PORTAL_DS_BROWSER_ORIGIN: http://127.0.0.1:11246
       PORTAL_OIDC_ISSUER: http://portal-dev-idp.localhost:19081/realms/portal-dev
@@ -55,6 +74,8 @@ services:
       - scheduler-local:/tmp/dolphinscheduler
       - ../RuoYi-Cloud/deploy/portal/dolphinscheduler-oidc.yml:/portal/dolphinscheduler-oidc.yml:ro
     depends_on:
+      scheduler-db-init:
+        condition: service_completed_successfully
       keycloak:
         condition: service_healthy
     healthcheck:
@@ -221,12 +242,17 @@ services:
     environment:
       MYSQL_PWD: ${DEV_DORIS_ROOT_PASSWORD:-}
       DORIS_PORTAL_PASSWORD: ${DEV_DORIS_PORTAL_PASSWORD:?Run the development launcher first}
+      DORIS_QUERY_PASSWORD: ${DEV_DORIS_QUERY_PASSWORD:?Run the development launcher first}
     command:
       - |
         [[ "$$DORIS_PORTAL_PASSWORD" =~ ^[0-9a-f]{48,64}$$ ]]
+        [[ "$$DORIS_QUERY_PASSWORD" =~ ^[0-9a-f]{48,64}$$ ]]
         mysql --protocol=TCP --host=doris-fe --port=9030 --user=root <<SQL
         CREATE USER IF NOT EXISTS 'portal_doris_admin'@'%' IDENTIFIED BY '$$DORIS_PORTAL_PASSWORD';
         GRANT 'admin' TO 'portal_doris_admin'@'%';
+        CREATE DATABASE IF NOT EXISTS portal_workbench_fixture;
+        CREATE USER IF NOT EXISTS 'portal_doris_query'@'%' IDENTIFIED BY '$$DORIS_QUERY_PASSWORD';
+        GRANT SELECT_PRIV ON internal.portal_workbench_fixture.* TO 'portal_doris_query'@'%';
         SQL
     depends_on:
       doris-fe:

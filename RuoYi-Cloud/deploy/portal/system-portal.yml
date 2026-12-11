@@ -46,3 +46,5 @@ data-portal:
     browser-origin: ${PORTAL_DORIS_ORIGIN:}
     portal-origin: ${PORTAL_DORIS_PORTAL_ORIGIN:}
     service-key: ${PORTAL_DORIS_SERVICE_KEY:}
+    workbench:
+      jdbc-url: ${PORTAL_DORIS_JDBC_URL:}
