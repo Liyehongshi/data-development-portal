@@ -21,7 +21,9 @@ function validateCatalog() {
   const routes = new Set()
   for (const [name, target] of Object.entries(targets)) {
     const { menu, workspace, path, dashboardId } = target
-    if (!/^[a-z][a-z0-9-]+$/.test(name) || !workspaces[workspace] || Boolean(path) === Boolean(dashboardId)) errors.push(name)
+    if (!/^[a-z][a-z0-9-]+$/.test(name) || !workspaces[workspace]
+        || Number(Boolean(path)) + Number(Boolean(dashboardId)) + Number(Boolean(target.local)) !== 1
+        || (target.local && !target.component)) errors.push(name)
     if (path?.includes('{project}') && workspace !== 'scheduler') errors.push(`${name}: {project} requires scheduler`)
     if (path && !path.startsWith('${') && !/^\/(?!\/)[-\w./?={}&]+$/.test(path)) errors.push(`${name}: invalid native path`)
     if (!menu || !groupsById.has(menu.parent)) {
@@ -40,7 +42,7 @@ function validateCatalog() {
   for (const [name, workspace] of Object.entries(workspaces)) {
     if (targets[workspace.default]?.workspace !== name) errors.push(`${name}: missing default target`)
     for (const item of workspace.permissions || []) {
-      if (!/^[A-Za-z][A-Za-z0-9]+$/.test(item.name || '') || !/^(portal|scheduler):[a-z0-9:-]+$/.test(item.perms || '')) {
+      if (!/^[A-Za-z][A-Za-z0-9]+$/.test(item.name || '') || !/^(portal|scheduler|doris):[a-z0-9:-]+$/.test(item.perms || '')) {
         errors.push(`${name}: invalid permission menu`)
       }
       if (ids.has(item.id)) errors.push(`${name}: duplicate permission menu ${item.id}`)
@@ -56,14 +58,17 @@ function menuSql() {
   const adminPermissionIds = []
   for (const group of groups) {
     const members = Object.entries(targets).filter(([, target]) => !target.legacy && target.menu.parent === group.id)
-    if (members.length !== 1) throw new Error(`${group.route}: requires exactly one menu`)
+    const primary = group.primary || (members.length === 1 ? members[0][0] : undefined)
+    if (!members.some(([name]) => name === primary)) throw new Error(`${group.route}: requires a primary menu`)
     rows.push(`  (${group.id}, ${sql(group.title)}, 0, ${group.order}, ${sql(group.route)}, NULL, '', ${sql(group.name)}, 1, 1, 'M', '0', '0', '', ${sql(group.icon)}, 'admin', NOW())`)
     menuIds.push(group.id)
-    const [name, target] = members[0]
-    const { menu } = target
-    const childComponent = target.component || component
-    rows.push(`  (${menu.id}, ${sql(group.title)}, ${menu.parent}, ${menu.order}, ${sql(menu.route)}, '${childComponent}', ${sql(JSON.stringify({target: name}))}, ${sql(menu.name)}, 1, 1, 'C', '0', '0', '${permission(name)}', ${sql(group.icon)}, 'admin', NOW())`)
-    menuIds.push(menu.id)
+    for (const [name, target] of members) {
+      const { menu } = target
+      const isPrimary = name === primary
+      const childComponent = target.component || component
+      rows.push(`  (${menu.id}, ${sql(isPrimary ? group.title : menu.title)}, ${menu.parent}, ${menu.order}, ${sql(menu.route)}, '${childComponent}', ${sql(JSON.stringify({target: name}))}, ${sql(menu.name)}, 1, 1, 'C', '${isPrimary ? 0 : 1}', '0', '${permission(name)}', ${sql(group.icon)}, 'admin', NOW())`)
+      menuIds.push(menu.id)
+    }
     const workspaceName = Object.keys(workspaces).find(key => targets[workspaces[key].default]?.menu.parent === group.id)
     const permissionMenus = workspaces[workspaceName]?.permissions || []
     permissionMenus.forEach((item, index) => {
@@ -105,7 +110,7 @@ function configYaml() {
     `      origin: \${PORTAL_${workspace.env}_ORIGIN:}`,
     `      login-path: \${PORTAL_${workspace.env}_LOGIN_PATH:}`
   ].join('\n')).join('\n')
-  const block = Object.entries(targets).map(([name, target]) => [
+  const block = Object.entries(targets).filter(([, target]) => !target.local).map(([name, target]) => [
     `    ${name}:`, `      workspace: ${target.workspace}`, `      menu-id: ${target.menu.id}`,
     ...(target.path ? [`      path: ${JSON.stringify(target.path)}`] : [`      dashboard-id: ${JSON.stringify(target.dashboardId)}`])
   ].join('\n')).join('\n')
@@ -139,9 +144,11 @@ function browserRoutes() {
 }
 
 function matrix() {
-  const rows = Object.entries(targets).filter(([name, target]) => workspaces[target.workspace].default === name).map(([name, target]) => {
+  const rows = Object.entries(targets).filter(([name, target]) => target.local || workspaces[target.workspace].default === name).map(([name, target]) => {
     const workspace = workspaces[target.workspace]
-    return `| \`${permission(name)}\` | ${groupsById.get(target.menu.parent).title} | ${target.role || workspace.role} | ${target.audience || workspace.audience} |`
+    const group = groupsById.get(target.menu.parent)
+    const title = target.local || (group.primary && group.primary !== name) ? target.menu.title : group.title
+    return `| \`${permission(name)}\` | ${title} | ${target.role || workspace.role} | ${target.audience || workspace.audience} |`
   })
   const permissionRows = Object.entries(workspaces).flatMap(([, workspace]) =>
     (workspace.permissions || []).map(item => {
@@ -160,7 +167,7 @@ function matrix() {
     '',
     '## 操作权限',
     '',
-    '入口权限默认只读。需要在角色管理中额外授予以下隐藏按钮权限，才能执行写操作或任务运行。',
+    '以下权限分别控制目录读取、SQL 执行及组件的业务操作。在角色管理中按需授予。',
     '',
     '| 若依权限 | 入口 | 操作范围 | 建议授予 |',
     '| --- | --- | --- | --- |',

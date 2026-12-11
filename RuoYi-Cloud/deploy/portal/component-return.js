@@ -16,13 +16,15 @@
     const deadline = Date.now() + 30000
     const interval = setInterval(async () => {
       const current = new URL(location.href)
+      const fragmentParams = new URLSearchParams(current.hash.split('?')[1] || '')
+      const failure = current.searchParams.has('error') || fragmentParams.has('error')
       const complete = !loginPage(current) && !current.searchParams.has('sessionId') &&
         document.cookie.split('; ').some(cookie => cookie.startsWith('sessionId='))
-      if (!complete && Date.now() < deadline) return
+      if (!failure && !complete && Date.now() < deadline) return
       clearInterval(interval)
       sessionStorage.removeItem(schedulerTicketKey)
       let ready = false
-      if (complete) {
+      if (complete && !failure) {
         try {
           const response = await fetch('/portal/api-exchange', {
             method: 'POST',

@@ -24,11 +24,29 @@
 - **DolphinScheduler 3.4.3** 使用 `dolphinscheduler-oidc.yml` 配置原生 OIDC，按正确的 `preferred_username` 预建用户并授权可访问的项目。`dolphinscheduler-proxy.conf.template` 提供原生工作台与 `/portal/connect`。给代理挂上 `component-start.js`、`component-return.js`、`scheduler-project-check.js`、`component-embedded.css` 四个文件（见下面的挂载清单）。首页只读令牌应属于仅可读指定项目的账号，项目编号和令牌由 `PORTAL_SCHEDULER_*` 配置提供。
 - **OpenMetadata 2.1.1** 使用 Keycloak 的机密客户端与授权码模式。登记 `/callback`，配置服务账号的原有 JWT 公钥及 IdP JWKS，并在启用后复测 Airflow 采集及血缘采集器。反向代理使用 `openmetadata-proxy.conf.template`，挂载 `component-start.js`、`component-return.js`、`openmetadata-embedded-mode.js`、`component-embedded.css`。将实际表 FQN 对应的详情和血缘路径配置到 `PORTAL_METADATA_SCORES_PATH` 和 `PORTAL_METADATA_LINEAGE_PATH`。门户内嵌页在应用启动前将 `omAppMode` 设为 AI 模式，并由门户接管全局导航。
 - **Superset 6.1.0** 通过 `superset_portal_config.py` 扩展现有配置，启用嵌入并设置独立签名密钥和访客角色。发布看板，在其嵌入配置中限制门户源。将嵌入 UUID 配到 `PORTAL_SUPERSET_SCORES_DASHBOARD_ID`。令牌服务账号在 `SecurityRestApi` 上需要 `can_read` 和 `can_grant_guest_token`，分别用于读取 CSRF 令牌和签发五分钟访客令牌。多看板各使用独立目标标识和菜单权限。涉及行级隔离时配置 Superset 的数据集 RLS，并按用户验证可见数据。
-- **Doris** 的 SQL 查询、集群信息和查询分析加载 FE 的原生功能页面。使用 `doris-proxy.conf.template` 将公共入口接到私有 FE 和系统服务，挂载 `doris-session.html`、`doris-session.js`、`component-return.js` 和 `component-embedded.css`。将 `PORTAL_DORIS_ORIGIN` 和 `PORTAL_DORIS_LOGIN_PATH=/portal/session` 配到系统服务。系统服务使用 `PORTAL_DORIS_API_ORIGIN` 连接 FE，并检查 `PORTAL_DORIS_PORTAL_ORIGIN`。代理和系统服务共用 `PORTAL_DORIS_SERVICE_KEY`。在 `data-portal.doris.users` 下以若依用户 ID 为键绑定预建的 Doris 账号和密码，凭据通过运行环境提供。角色管理按二级入口分配权限，业务操作继续由 Doris 账号授权。
+- **Doris** 默认进入若依 SQL 工作台，原生控制台继续提供 FE 的原生功能页面。使用 `doris-proxy.conf.template` 将公共入口接到私有 FE 和系统服务，挂载 `doris-session.html`、`doris-session.js`、`component-return.js` 和 `component-embedded.css`。将 `PORTAL_DORIS_ORIGIN` 和 `PORTAL_DORIS_LOGIN_PATH=/portal/session` 配到系统服务。系统服务使用 `PORTAL_DORIS_API_ORIGIN` 连接 FE，并检查 `PORTAL_DORIS_PORTAL_ORIGIN`。代理和系统服务共用 `PORTAL_DORIS_SERVICE_KEY`。在 `data-portal.doris.users` 下以若依用户 ID 为键绑定预建的原生 Doris 账号和密码，凭据通过运行环境提供。角色管理按入口分配权限，业务操作继续由 Doris 账号授权。
 - **SeaTunnel Web** 使用 `dev/images/seatunnel-web-proxy.conf.template` 作为公共入口，模板提供 `PORTAL_ORIGIN`，默认解析后端服务名 `seatunnel-web-api:9527`。门户侧的 `seatunnel.portal.*` 配置（`origin`、`service-key`、`exchange-url`）由 `SEATUNNEL_PORTAL_*` 环境变量注入，登录票据交换回到系统服务的 `/portal/seatunnel/exchange`。
 - **Airflow 与 SeaTunnel** 可作为独立服务运行。Airflow 执行 OpenMetadata 采集。SeaTunnel 支持在原生工作台查看引擎任务。 [本地开发说明](../../../dev/README.md)
 
 DolphinScheduler、OpenMetadata 和 Superset 通过 `/portal/connect` 自动复用 Keycloak 会话，原生回调完成后返回门户原路由并加载工作台。组件令牌由组件管理。为了让浏览器在门户页签里保留组件会话，使用同站点的门户和组件子域。
+
+### Doris SQL 工作台
+
+工作台路由为 `/query/workbench?target=doris-workbench`。角色需获得「数据查询」父菜单、`portal:entry:doris-workbench` 和 `doris:workbench:read`。执行 SQL 或 EXPLAIN 再授予 `doris:workbench:execute`。工作台的「原生控制台」按钮使用 `portal:entry:doris-console` 申请一次性票据，在新标签页打开 Doris FE。历史内嵌路由为 `/query/doris?target=doris-console`。
+
+在系统服务配置中设置私有 Doris FE 的 `PORTAL_DORIS_JDBC_URL`，例如 `jdbc:mysql://doris-fe:9030/`。从服务端密钥配置按若依用户 ID 提供 `data-portal.doris.workbench.users.<id>.username` 和 `.password`。在 Doris 分别为用户授予必要的库表 SELECT 权限。开发环境默认给管理员绑定一个仅能读取独立演示库的工作台账号。
+
+门户 API 前缀为 `/system/portal/doris/workbench`。目录使用 `GET /catalogs`、`GET /databases?catalog=…`、`GET /tables?catalog=…&database=…`、`GET /columns?catalog=…&database=…&table=…`。预览请求 `POST /preview` 接收 Catalog、数据库、表和可选行数。执行请求 `POST /query` 接收 Catalog、库、SQL 及 `query` 或 `explain` 模式。结果含有序列、字符串或 NULL 值组成的行、耗时、截断标记和追踪 ID。
+
+系统服务参数位于 `data-portal.doris.workbench`，默认 `timeout-seconds=8`、`max-rows=1000`、`max-bytes=2000000`、`concurrency=4`。工作台支持单条 SELECT 或只读 CTE 及 EXPLAIN。SQL 注释和优化器提示属于当前受限语法。结果页码和 CSV 使用同一份已返回的结果。
+
+运行 `node dev/doris-workbench-fixture.mjs` 重建独立演示数据，再运行 `node dev/doris-workbench.e2e.mjs` 验收。通过 `DEV_DORIS_ROLE_FIXTURE` 指向本地 JSON 可加测 `analyst`、`reader`、`unbound` 三个不同的普通登录用户。每个账号字段使用开发 Keycloak 导入格式中的 `username` 和 `credentials[0].value`。前两个账号分别绑定演示数据的 `portal_query_alpha` 和 `portal_query_beta`，均授予入口和读取权限，另为分析员授予执行权限。未绑定账号授予入口和读取权限。可选 `analystRoleId` 应指向独占的测试角色，脚本会临时停用该角色并在验证后恢复。
+
+在独占开发环境中，将系统服务的 `timeout-seconds` 设为 `2`、`concurrency` 设为 `1`，再用 `DEV_DORIS_VERIFY_LIMITS=1` 运行浏览器验收可覆盖真实查询超时、并发限制和连接恢复。此模式会暂时暂停并恢复开发 Doris FE 容器。
+
+默认菜单由 `targets.json` 中「数据查询」组的 `primary` 决定。`doris-workbench` 对应 SQL 工作台，`doris-console` 对应原生控制台。角色仅获得其中一个入口时，侧栏指向该角色获准访问的页面。每次修改 `primary` 后运行 `node dev/portal-catalog.mjs`，应用生成的菜单 SQL，再重新登录以刷新菜单缓存。
+
+SQL 工作台隐藏 `mysql`、`information_schema` 和 `__internal_schema`，并拒绝工作台元数据接口和 SQL 直接访问这些库。若依角色的「数据权限」按部门或人员过滤接入 `@DataScope` 的业务查询。Doris 业务库表由绑定账号的 `SELECT` 权限控制。
 
 ### DolphinScheduler API 适配器
 
@@ -38,7 +56,7 @@ System 使用 `PORTAL_SCHEDULER_API_URL` 连接内部 DolphinScheduler API，并
 {"42":{"nativeUserId":7}}
 ```
 
-通过部署配置提供映射。在 System 和调度器代理配置相同的 `PORTAL_SCHEDULER_SESSION_SERVICE_KEY`，由密钥管理提供至少 32 字符的独立密钥。代理通过 `PORTAL_DS_SYSTEM_UPSTREAM` 访问内部 System，生产环境应限制该地址的网络访问。调度会话缺失或过期时，读取接口返回业务码 428。工作流开发页首次收到该状态时自动发起原生 OIDC，失败后可从页面手动重试。票据一次有效并在两分钟内过期。会话最长缓存一小时，每次读取验证原生用户和角色。项目和工作流实例继续由原生项目权限控制。可选的 `token` 字段用于绑定用户自己的原生 API Token，撤销后拒绝后续请求。
+通过部署配置提供映射。在 System 和调度器代理配置相同的 `PORTAL_SCHEDULER_SESSION_SERVICE_KEY`，由密钥管理提供至少 32 字符的独立密钥。代理通过 `PORTAL_DS_SYSTEM_UPSTREAM` 访问内部 System，生产环境应限制该地址的网络访问。调度会话缺失或过期时，读取接口返回业务码 428。工作流开发页首次收到该状态时自动发起 OIDC，登录中转在绘制前隐藏原生页面，完成后返回工作流开发。失败后可从页面手动重试。票据一次有效并在两分钟内过期。会话最长缓存一小时，每次读取验证原生用户和角色。项目和工作流实例继续由原生项目权限控制。可选的 `token` 字段用于绑定用户自己的原生 API Token，撤销后拒绝后续请求。
 
 项目和工作流定义分页分别通过 `GET /portal/dolphinscheduler/projects` 和 `GET /portal/dolphinscheduler/projects/{projectCode}/workflows` 提供，均使用 `portal:entry:scheduler-projects`。实例分页使用 `GET /portal/dolphinscheduler/projects/{projectCode}/workflow-instances`，需要 `portal:entry:scheduler-runs`。项目和工作流编码以十进制字符串返回。
 

@@ -46,7 +46,9 @@ function prepare() {
     DEV_SEATUNNEL_WEB_SERVICE_KEY: 'seatunnel-web portal session',
     DEV_DORIS_PORTAL_PASSWORD: 'doris portal database account',
     DEV_DORIS_PORTAL_SERVICE_KEY: 'doris portal proxy',
+    DEV_DORIS_QUERY_PASSWORD: 'doris workbench read-only account',
     DEV_SCHEDULER_SESSION_SERVICE_KEY: 'dolphinscheduler portal session',
+    DEV_SCHEDULER_DB_PASSWORD: 'dolphinscheduler metadata database',
   })) {
     if (!local[name]) {
       const secret = createHmac('sha256', local.DEV_MYSQL_PASSWORD).update(purpose).digest('hex')

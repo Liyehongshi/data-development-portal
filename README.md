@@ -13,7 +13,7 @@
 | 工作台首页 | 在配置项目和令牌后，从 DolphinScheduler 读取近期运行记录 |
 | 数据集成 | 自研数据源（MySQL、Oracle、PostgreSQL、Doris、StarRocks、ClickHouse、SQL Server、Kafka、MongoDB、Redis）、Connector 参数表单、表目录与字段预览、多表/正则/精准/整库匹配、离线同步、Kafka 与 MySQL CDC 实时提交/停止/日志/状态回写、任务历史、运行实例、指标和 Connector Catalog 页面；原生工作台保留为图形 DAG 和高级操作回退 |
 | 工作流开发 | 项目管理、工作流定义、运行实例 |
-| 数据查询 | SQL 查询 |
+| 数据查询 | Doris 库表浏览、数据预览、只读 SQL、EXPLAIN 和结果导出 |
 | 数据资产 | 资产搜索、全局血缘。门户内使用 OpenMetadata AI 模式 |
 | 分析报表 | 看板管理。单个看板可按需配置嵌入 |
 
@@ -21,7 +21,19 @@
 
 当前门户左侧只显示数据集成、工作流开发、数据查询三个一级入口。数据集成对应 SeaTunnel Web，工作流开发对应 DolphinScheduler，数据查询对应 Doris。数据资产与分析报表的配置仍然保留，但在 OpenMetadata 和 Superset 启用前默认隐藏。 [授权矩阵](RuoYi-Cloud/deploy/portal/authorization-matrix.md)
 
-工作流开发打开若依项目列表。使用「连接调度服务」建立逐用户会话，选择项目可查看运行实例。工作流定义和定时管理可从「原生工作台」进入。
+工作流开发打开若依项目列表。首次进入或调度会话过期时通过统一身份登录建立逐用户会话，登录中转隐藏原生页面。选择项目后可查看工作流和运行实例，完整的 DolphinScheduler 界面从「原生工作台」进入。
+
+本地 DolphinScheduler 使用现有 MySQL 中的独立 `dolphinscheduler` 库保存项目、工作流和运行记录。重建调度器容器时会复用该库。[本地持久化与验收](dev/README.md#dolphinscheduler-元数据库)
+
+「数据查询」默认打开若依 SQL 工作台 `/query/workbench?target=doris-workbench`。查询使用各用户独立绑定的 Doris 只读账号。获得原生权限的用户点击「原生控制台」，可在新标签页通过单点登录打开带完整导航的 Doris FE 页面。[Doris 部署和验收](RuoYi-Cloud/deploy/portal/README.md#doris-sql-工作台) · [实施任务](openspec/changes/add-doris-native-workbench/tasks.md)
+
+工作台的 `internal` 是 Doris 内置 Catalog，业务库也会出现在这里。普通账号可读取 Doris 已授权的业务表，工作台会在目录、元数据接口和 SQL 执行中屏蔽 `mysql`、`information_schema` 与 `__internal_schema`。若依控制菜单与接口入口，Doris 的 `GRANT` 控制实际的库表访问范围。SeaTunnel 同步结果请在任务配置指定的目标库表中查询，DolphinScheduler 的项目和工作流定义请在「工作流开发」中查找。
+
+| 本地验收 | 从仓库根目录运行 |
+| --- | --- |
+| Doris 工作台、真实网关与原生控制台入口 | `node dev/doris-workbench.e2e.mjs` |
+| SeaTunnel 数据集成中心 | `node dev/seatunnel-center.e2e.mjs` |
+| DolphinScheduler 重建后回读项目、工作流和 DAG | `node dev/dolphinscheduler-persistence.e2e.mjs` |
 
 资产和血缘来自实际采集，质量页需要已有规则和执行结果，上下文内容由用户维护。通过 OpenMetadata 左侧导航的「连接」登记数据服务。 [OpenMetadata 页面对应关系](dev/README.md#openmetadata)
 

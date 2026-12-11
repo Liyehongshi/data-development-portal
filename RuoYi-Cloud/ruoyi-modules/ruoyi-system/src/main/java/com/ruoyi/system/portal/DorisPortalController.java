@@ -180,7 +180,12 @@ public class DorisPortalController
         {
             return null;
         }
-        Account account = settings.users().get(user.getUserid());
+        return configuredAccount(settings.users(), user.getUserid());
+    }
+
+    static Account configuredAccount(Map<Long, Account> accounts, Long userId)
+    {
+        Account account = accounts.get(userId);
         return account != null && account.username() != null && !account.username().isBlank()
                 && account.password() != null && !account.password().isBlank() ? account : null;
     }

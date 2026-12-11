@@ -187,10 +187,21 @@ public class SysMenuServiceImpl implements ISysMenuService
             if (StringUtils.isNotEmpty(cMenus) && UserConstants.TYPE_DIR.equals(menu.getMenuType()))
             {
                 boolean portalWorkspace = cMenus.stream()
-                        .allMatch(child -> "portal/workspace/index".equals(child.getComponent()));
+                        .allMatch(child -> "portal/workspace/index".equals(child.getComponent())
+                                || "data-integration/index".equals(child.getComponent())
+                                || "data-development/index".equals(child.getComponent())
+                                || "data-query/index".equals(child.getComponent()));
                 router.setAlwaysShow(!portalWorkspace);
                 router.setRedirect("noRedirect");
-                router.setChildren(buildMenus(cMenus));
+                List<RouterVo> children = buildMenus(cMenus);
+                if (portalWorkspace && "DataQuery".equals(menu.getRouteName()) && children.size() == 1
+                        && children.get(0).getHidden())
+                {
+                    RouterVo fallback = children.get(0);
+                    fallback.setHidden(false);
+                    fallback.getMeta().setTitle(menu.getMenuName());
+                }
+                router.setChildren(children);
             }
             else if (isMenuFrame(menu))
             {

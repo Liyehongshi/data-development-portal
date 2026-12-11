@@ -47,6 +47,8 @@
 - 实例列表、任务及作业 ID、批流类型、起止时间、时长、状态、读写记录、吞吐、错误、拓扑、日志、Checkpoint/Savepoint、运行节点。指标须有真实来源，不支持则显示不可用。
 
 ## 5. DolphinScheduler 数据开发与调度
+
+本地开发环境以持久化 MySQL 存储项目、工作流和运行记录。调度器重建验收需要重新登录并读取重建前创建的工作流。
 ### 5.1 项目与工作流（P0）
 - 项目列表、新增、修改、删除、搜索、负责人、授权、成员、详情、工作流数量、运行统计、资源导航。
 - 工作流列表、搜索、新建、编辑、删除、复制、导入导出、版本历史及回滚、上下线、手动运行、定时调度、全局参数、描述、依赖、运行历史。复用原生版本模型。
@@ -67,6 +69,19 @@
 - Worker Group、Environment、Tenant、告警实例/组/插件、用户项目授权、API Token、队列、服务节点。身份优先映射 Keycloak/若依。
 
 ## 6. Doris 数据仓库与 SQL 工作台
+
+### 当前重构任务
+
+「数据查询」默认打开若依 SQL 工作台。开发环境使用 FE/BE 3.0.8，工作台通过逐用户只读 JDBC 账号查数。获得原生权限的用户仍可通过一次性票据访问 Doris FE 原生 Playground。[Doris 自研工作台任务](openspec/changes/add-doris-native-workbench/tasks.md) · [设计和验收记录](openspec/changes/add-doris-native-workbench/design.md)
+
+| 阶段 | 交付与验收 |
+|---|---|
+| P0 只读工作台 | 若依 Vue3 实现 Catalog/库表树、字段、限量预览、Monaco 单条查询和 EXPLAIN、结果分页、复制及 CSV。若依系统服务以用户绑定的 Doris 只读账号执行，验证双层授权、超时、并发、行数和字节上限及脱敏审计。真实普通角色联调通过后切换默认入口，验证原生入口、历史链接及回滚。 |
+| P1 查询效率 | 多标签、草稿、历史、收藏、取消及 Profile 单独排期。持久化方案验证用户隔离和保留期限，取消验证查询归属及 Doris 侧任务实际终止。 |
+| 后续管理能力 | Catalog/库表写操作、视图管理、导入、集群和权限管理继续由原生能力承载，按场景独立立项。 |
+
+以下 6.1–6.4 描述 Doris 长期能力范围。当前 OpenSpec 交付以 P0 为准。
+
 ### 6.1 Catalog、库表（P0/P1）
 - Catalog 列表、类型、详情、创建修改删除、刷新、参数、外部表导航查询；凭据脱敏。
 - 数据库列表、搜索、创建删除、详情、表数量、权限、容量（真实来源）。ODS/DIM/DWD/DWS/ADS 为建模规范，不修改 Doris 内核。
@@ -132,6 +147,7 @@
 - 保留 Keycloak OIDC、若依认证及现有组件会话；按实际能力采用用户 Token、身份映射、受控服务凭据、会话交换、刷新、失效及退出清理。不得假设 Token 通用。
 - 四层权限：菜单、门户 API、组件业务权限、数据库资源权限。每次请求校验资源归属，防止修改 ID/项目编码越权。
 - 禁止浏览器持有管理员 Token/数据库密码、明文入 Git、URL 携带凭据、日志打印认证头、任意 URL 代理。连接测试防 SSRF，限制目标主机端口。
+- `dev/.state/runtime.env` 和 `dev/.env.local` 用于本地开发，分别保存启动器生成值和开发者覆盖值。生产环境使用密钥管理服务注入并轮换凭据，给各组件分配独立的最小权限服务账号，启用 HTTPS 并为会话 Cookie 设置合适的安全属性。生产的门户身份认证由统一身份提供方负责，组件数据源可逆凭据由受控密钥存储管理。
 - SQL 使用实际账号权限，区分查询、DDL/DML，限制超时、行数、结果大小、并发及资源消耗；查询取消授权及审计，不能仅依赖正则。
 - 删除库表、TRUNCATE、批量删除、停止生产任务、删除工作流/资产/数据集/看板、批量补数、修改权限须二次确认、明确授权及影响提示。
 - 审计记录平台用户、实际组件身份、组件、操作、资源、追踪 ID、时间、结果、失败原因，敏感信息脱敏。
@@ -144,10 +160,11 @@
 |---|---|---|
 | 01 | audit-component-api-capabilities | 源码审查、功能矩阵、API 契约、架构及风险 |
 | 02 | add-portal-api-adapter | Client、认证权限、响应异常、审计、公共组件 |
-| 03 | add-doris-native-workbench | Catalog、库表、SQL、预览、历史、权限 |
+| 03 | add-doris-native-workbench | 逐用户只读 SQL 工作台、Catalog/库表、预览、EXPLAIN、有界结果导出及入口切换 |
 | 04 | add-seatunnel-datasource-ui | 数据源、动态表单、测试、Kafka/InfluxDB 验证 |
 | 05 | add-seatunnel-integration-ui | 离线实时同步、映射、实例、日志 |
 | 06 | add-scheduler-management-ui | 项目、工作流、任务、调度、资源 |
+| 06 | persist-dolphinscheduler-metadata | 独立 MySQL 库和服务账号、初始化检查、容器重建后回读项目与 DAG |
 | 07 | add-operation-center | 实例、监控、日志、补数、重试、告警 |
 | 08 | add-metadata-asset-ui | 资产总览、目录、搜索、详情、采集 |
 | 09 | add-metadata-governance-ui | 血缘、质量、画像、术语、分类、数据域 |
@@ -178,6 +195,6 @@
 ## 16. 持久化文档与本轮任务
 建议与已有目录合并：AGENTS.md（全局规范）；docs/architecture/{overview,development-roadmap,component-integration,security-design}.md；docs/components/{seatunnel,dolphinscheduler,doris,openmetadata,superset}.md；docs/api-contracts/；docs/feature-matrix.md；docs/acceptance-criteria.md；openspec/changes/、openspec/specs/。
 
-本轮仅执行阶段一：完整阅读仓库，梳理五组件全部原生功能，建立功能矩阵和锁定版本 API 清单，检查前后端依赖，区分直接调用、轻量适配、二次开发、保留原生；编制架构、分阶段 OpenSpec、依赖及验收标准。允许修改必要设计文档及 OpenSpec，不进行大规模业务源码重构。完成后输出源码依据、接口验证结果、风险及下一阶段方案。
+阶段一交付五个组件的原生功能矩阵、锁定版本 API 清单、前后端依赖、适配方案、风险及验收标准。Doris 数据查询当前按第 6 节的首期范围规划，任务顺序和完成条件以对应 OpenSpec 变更为准。
 
 最终目标：用户在自主若依前端完成大部分常用业务，第三方组件继续承担原生后端、元数据和执行引擎，所有自主页面具备真实 API 支撑。

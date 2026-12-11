@@ -1,2 +1,3 @@
 components/**/mvnw text eol=lf
 components/**/*.sh text eol=lf
+dev/images/dolphinscheduler-db-init.sh text eol=lf

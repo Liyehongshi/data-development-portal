@@ -16,7 +16,17 @@ node dev/local.mjs down
 
 `up` 启动全部组件。`up-core` 只启动若依门户和基础服务。`up-data` 启动若依、DolphinScheduler、SeaTunnel 和 Doris，不启动 OpenMetadata 与 Superset，适合在内存有限时先开发数据集成和数据开发。对应验收命令为 `node dev/local.mjs verify-data`。
 
-运行 `down` 会停止本地开发服务并保留数据卷。启动器使用独立的 `data-development-portal-dev` Compose 项目。MySQL、Nacos、Keycloak 和组件的开发数据由这个项目初始化，环境从空库开始。旧教务项目、任务、数据和看板由原环境单独管理。DolphinScheduler 单机模式的默认 H2 元数据库在内存中，服务重启后会清空。OpenMetadata 默认启动资产工作台，采集调度服务需要单独配置。
+本地启动器会同时读取 `dev/.state/runtime.env` 和已存在的 `dev/.env.local`。手动重建 System 时也要传入这两个环境文件，以加载 `DEV_SCHEDULER_USER_BINDINGS` 等本地连接配置。
+
+运行 `down` 会停止本地开发服务并保留数据卷。启动器使用独立的 `data-development-portal-dev` Compose 项目。MySQL、Nacos、Keycloak 和组件的开发数据由这个项目初始化。旧教务项目、任务、数据和看板由原环境单独管理。OpenMetadata 默认启动资产工作台，采集调度服务需要单独配置。
+
+### DolphinScheduler 元数据库
+
+这套 Compose 将 DolphinScheduler 3.4.3 的元数据存入现有 MySQL 的独立 `dolphinscheduler` 库。MySQL 数据卷保存项目、工作流、任务定义和运行记录，`scheduler-local` 卷继续保存调度器文件。启动器生成 `DEV_SCHEDULER_DB_PASSWORD`，初始化服务使用上游 schema 初始化空库，并在已初始化时校验版本和完整性。已有的 3.4.3 元数据库会直接复用。
+
+从项目根目录运行 `node dev/dolphinscheduler-persistence.e2e.mjs` 可验证本地持久化。脚本通过门户创建独立验收项目和工作流，重复运行初始化，再重建调度器并用新的单点登录会话读取原 DAG。脚本完成后清理验收项目。曾随内存 H2 退出而消失的定义需要从备份或导出文件恢复。
+
+正常重启或重建调度器会保留 MySQL 卷中的工作流。删除 MySQL 数据卷、宿主机磁盘故障或误删数据库时，需要单独的数据库备份才能恢复。
 
 ## 访问服务
 
@@ -84,7 +94,7 @@ Windows PowerShell 禁止运行 `npm.ps1` 时，使用 `npm.cmd ci --prefix dev`
 
 工作流定义、工作流关系、运行及任务实例、定时管理、项目概览、参数和偏好使用当前浏览器页签记录的项目。缺少有效项目时，页面会显示原生项目列表，选中项目后回到当前功能。需要预设时，可以在 `dev/.env.local` 配置 `DEV_SCHEDULER_PROJECT_CODE`。
 
-从「数据查询 → SQL 查询」「集群信息」或「查询分析」进入时，门户开发管理员的身份会绑定到独立的 Doris `portal_doris_admin` 账号。数据库操作继续由 Doris 授权。完整开发环境的 Doris 控制台代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接。
+SQL 工作台使用 `portal_doris_query` 读取 `portal_workbench_fixture`。使用 `node dev/doris-workbench-fixture.mjs` 初始化验收表，再运行 `node dev/doris-workbench.e2e.mjs` 检查目录、预览、执行和导出。原生控制台通过独立的 `portal_doris_admin` 账号和短期票据登录，开发代理使用 `http://127.0.0.1:18030`。已有 Doris 库若配置了 root 密码，可通过 `dev/.env.local` 的 `DEV_DORIS_ROOT_PASSWORD` 让初始化容器连接，并将同一变量导出到运行验收样本脚本的终端。[普通角色与故障模式验收](../RuoYi-Cloud/deploy/portal/README.md#doris-sql-工作台)
 
 ### 读取 Kafka
 

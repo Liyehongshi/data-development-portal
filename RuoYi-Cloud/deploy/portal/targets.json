@@ -205,6 +205,10 @@
       "env": "DORIS",
       "default": "doris-console",
       "proxyFiles": ["doris-session.html", "doris-session.js"],
+      "permissions": [
+        {"id": 360841, "title": "Doris 目录读取", "name": "DorisWorkbenchRead", "perms": "doris:workbench:read", "scope": "浏览目录、字段和数据预览"},
+        {"id": 360842, "title": "Doris 只读 SQL", "name": "DorisWorkbenchExecute", "perms": "doris:workbench:execute", "scope": "执行只读查询及 EXPLAIN"}
+      ],
       "role": "绑定独立 Doris 账号，仅授予所需库表和操作权限",
       "audience": "获准访问数据的查询人员"
     }
@@ -228,6 +232,7 @@
     },
     {
       "id": 360815,
+      "primary": "doris-workbench",
       "title": "数据查询",
       "order": 11,
       "route": "query",
@@ -278,12 +283,27 @@
         "parent": 360813
       }
     },
+    "doris-workbench": {
+      "workspace": "doris",
+      "local": true,
+      "component": "data-query/index",
+      "role": "为门户用户配置独立只读 Doris 账号",
+      "menu": {
+        "id": 360840,
+        "title": "SQL 工作台",
+        "order": 2,
+        "route": "workbench",
+        "name": "DataQueryWorkbench",
+        "icon": "monitor",
+        "parent": 360815
+      }
+    },
     "doris-console": {
       "workspace": "doris",
       "path": "/Playground",
       "menu": {
         "id": 360816,
-        "title": "SQL 查询",
+        "title": "原生控制台",
         "order": 1,
         "route": "doris",
         "name": "DataQueryDoris",
